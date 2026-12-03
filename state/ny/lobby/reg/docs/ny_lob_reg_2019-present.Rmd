@@ -518,3 +518,37 @@ write_csv(
   na = ""
 )
 ```
+
+
+## Update: December 2026
+
+The registrations were rebuilt for 2019-2026 into `ny_lob_reg_2019-2026.csv`, which replaces
+`ny_lob_reg_2019-2022.csv`.
+
+**Source.** Commission on Ethics and Lobbying in Government (COELIG, formerly JCOPE), Public Search Query,
+<https://reports.ethics.ny.gov/PublicQuery>: Global Search, filer type Lobbyist, level of government ALL, no name,
+for 2019, 2021, 2023 and 2025 (each returns that year's two-year registration period). The page fills its results
+table from `POST https://reports.ethics.ny.gov/publicquery/Home/GetGlobal`; that response, with every row (the
+table's "ALL" length), was saved for each period on December 2, 2026 as `reg/data/raw/getglobal_<year>.json`:
+7,135, 7,354, 7,623 and 7,699 lobbying relationships for 2019-20 to 2025-26.
+
+**Rows.** A relationship is one statement of registration (or its latest amendment): a principal lobbyist, the
+contractual client, the beneficial client, and the lobbyists listed on it. There is one row per relationship and
+individual lobbyist; a relationship listing no individual lobbyist has one row. Co-lobbyists and sub-lobbyists
+(firms) are listed in `co_sub_lob`, joined with " ; ". A relationship with more than one principal lobbyist or client
+(about 2% of rows) has their names, IDs and addresses joined with " ; ". Filings not yet accepted by the Commission
+(`form_status` SUBMITTED, 1,079 rows) are kept. Values are as published, trimmed.
+
+**Columns.** The previous file's columns, in order, then new ones: the two-year period (`biennium`), form submission
+ID and confirmation number, filing type, form status, type of lobbying communication, the Commission's IDs for the
+principal lobbyist, clients and lobbyists, the lobbyist's first and last name and full name as filed, and clean ZIP
+and state columns. `year` is the first year of the period. Previously `year` held the period ("2019 - 2020").
+
+**Cleaning.** Each address ("street<BR/>CITY, ST ZIP") is split into street, city, state and ZIP code; addresses
+outside the United States keep their city where it can be found. Streets are normalized into `*_addr_clean`; city,
+state and ZIP code into `*_city_clean`, `*_state_clean` and `*_zip_clean`. `dupe_flag` on every column except the
+form IDs, all copies flagged. `na_flag` where the beneficial client or principal lobbyist is missing. The code is in
+`state/ny/lobby/code/`: `ny_lobby_common.R`, `ny_lob_reg.R`.
+
+**Result.** 256,171 rows, 54 columns: 2019-20 54,676; 2021-22 58,556; 2023-24 67,973; 2025-26 74,966. `dupe_flag`
+376 rows; `na_flag` 20 rows; 575 rows have no individual lobbyist.

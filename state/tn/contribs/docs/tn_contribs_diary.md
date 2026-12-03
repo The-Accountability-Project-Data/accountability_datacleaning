@@ -753,3 +753,32 @@ aws_head <- head_object(aws_path, "publicaccountability")
 (aws_size <- as_fs_bytes(attr(aws_head, "content-length")))
 unname(aws_size == clean_size)
 ```
+
+## Update: December 2026
+
+The data from report year 2021 on was rebuilt into `tn_contribs_2021-2026.csv`, which replaces
+`tn_contribs_20210825-20230917.csv`. `tn_contribs_2002-20210824.csv` is unchanged.
+
+**Source.** Tennessee Bureau of Ethics and Campaign Finance, <https://apps.tn.gov/tncamp/public/cesearch.htm>: a
+contributions search for each report year 2021-2026, every contributor type, every field shown, on December 1-2,
+2026. The results come in chunks of up to 999 rows; each chunk was exported with the CSV link and the next chunk
+requested with "More", as before (2,406 chunks, 1,345,787 rows).
+
+**Reading.** The export is windows-1252 and escapes quotation marks with a backslash (`\"`); it is read that way.
+Every column is read as text, values are trimmed, and an empty value is read as missing. Column names are as before.
+`amount` becomes a number (`($5.00)` is -5); `date` becomes a date (YYYY-MM-DD). 6 dates that are not real dates
+(`12/52/2022`, `02/29/2022`) are left missing.
+
+**Rows.** At 1,112 of the 2,400 chunk boundaries, the first row of a chunk repeats the last row of the chunk before.
+Searches for single recipients return those rows once, so the repeats are dropped. Report year 2021 was partly in
+the earlier file: 55,036 of its 181,655 rows are in `tn_contribs_2002-20210824.csv` with the same values and are
+dropped (copy by copy). 12 contributions from "ANONYMOUS" are dropped. 1,289,627 rows are kept. Other identical rows
+are kept and flagged; most are in the reports of CWA-COPE PCC, which lists many contributions several times.
+
+**Cleaning.** `contributor_address` ("street, CITY , ST, ZIP") is split into street, city, state and ZIP code. The
+street is normalized into `addr_clean`; city, state and ZIP code into `city_clean`, `state_clean` and `zip_clean`.
+`na_flag` on `date`, `amount`, `contributor_name` and `recipient_name`. `dupe_flag` on every published column, all
+copies flagged. `year` is the year of `date`. The code is in `state/tn/code/`: `tn_common.R`, `tn_contribs.R`.
+
+**Result.** 1,289,627 rows, 19 columns, UTF-8, dated 2020-10-05 to 2026-10-27. `na_flag` 510 rows; `dupe_flag`
+248,621 rows.

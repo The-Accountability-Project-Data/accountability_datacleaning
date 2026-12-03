@@ -684,3 +684,32 @@ aws_head <- head_object(aws_key, "publicaccountability")
 (aws_size <- as_fs_bytes(attr(aws_head, "content-length")))
 unname(aws_size == clean_size)
 ```
+
+## Update: November 2026
+
+The data was rebuilt into `sc_contribs_2006-2026.csv`, which replaces `sc_contribs.csv`. There are 865,259 contributions from individuals and 180,595 from groups (`group`).
+
+**Source.** The South Carolina State Ethics Commission's public campaign report search, <https://ethicsfiling.sc.gov/public/campaign-reports/contributions>, the same
+search as above. Its JSON API was queried one calendar year at a time (January 1 to the next January 1) for 2000 to
+2026 on November 28, 2026: `POST https://ethicsfiling.sc.gov/api/Candidate/Contribution/Search/` with the body above and the dates set to each year. Two contribution years
+(2016 and 2019) timed out and were requested in halves. The search holds candidates' reports only. Rows repeated across
+two windows are kept once per `contribution_id`.
+
+**Earlier rows.** Of the earlier build's 741,401 rows, 27,169 have an ID that is no longer in the search; 25,336 of
+them are in it under a new ID with the same candidate, date, amount and contributor name (amended reports). The others
+(1,833) were changed or removed in later filings. Only the current search is used.
+
+**Reading.** Every column is read as text; surrounding spaces are trimmed and an empty value is read as missing.
+Letter case and everything else are kept as published. Dates are the date part of the published value. Amounts become
+numbers rounded to the cent. Some text values have line breaks (285 values, mostly in `description`); they are kept, and quoted in the file.
+
+**Cleaning.** `na_flag` on `date`, `amount`, `contributor_name` and `candidate_name`. `dupe_flag` on every column but the ID, all copies flagged. `contributor_address` is kept and
+split into `contributor_street`, `contributor_city`, `contributor_state` and `contributor_zip`: state and ZIP code from the end; the city follows the
+last run of two or more spaces before them, or, where there is none, it is the ZIP code's city when the address ends
+with it; otherwise the rest is the street (1,774 addresses have no city, mostly a misspelled or abbreviated city
+written with one space). The street, ZIP code, state and city are normalized as above into `address_clean`,
+`zip_clean`, `state_clean` and `city_clean`. `year` is the year of `date`. The code is in `state/sc/code/`:
+`sc_common.R`, `sc_contribs.R`.
+
+**Result.** 1,045,854 rows, 24 columns, UTF-8, dated 2000-01-03 to 2026-11-10 (dates before 2006 are few: 29 rows). `na_flag`
+6 rows; `dupe_flag` 20,854 rows.

@@ -911,3 +911,41 @@ aws_head <- head_object(aws_key, "publicaccountability")
 (aws_size <- as_fs_bytes(attr(aws_head, "content-length")))
 unname(aws_size == clean_size)
 ```
+
+## Update: December 2026
+
+The data was rebuilt into `ri_contribs_2002-2026.csv`, which replaces `ri_contribs_20020101-20220603.csv`.
+
+**Source.** Rhode Island Board of Elections, Campaign Finance Electronic Reporting & Tracking System (ERTS),
+<https://ricampaignfinance.com/RIPublic/Contributions.aspx>: the contributions report for donor last name `%` (all
+donors), one calendar year per report for 2002-2026, each exported with "Export Detail to comma delimited file", on
+December 1, 2026. The report also lists refunds of contributions and loan repayments (`trans_type` "Expenditure",
+negative amounts); they are kept, as before. The amounts by type match the report's own summary in 10 of the 25 years
+and differ by up to a few thousand dollars in the others.
+
+**Reading.** The export quotes a value only when it holds a comma and does not escape quotation marks inside values,
+and line breaks inside values are not quoted. A quoted value ends at a quotation mark followed by a comma or the end
+of the line; a value that opens a quotation mark and never closes it is read as plain text. A line with too few
+values is joined to the lines after it (2,130 rows). 13 rows are read with a quoted value not allowed to hold a comma
+followed by a quotation mark. 2 lines that still do not read are left out (contributions 521723 and 796724). Every
+column is read as text; tabs and line breaks inside values become one space, values are trimmed, and an empty value
+is read as missing. `<BR>` in `incomplete_desc` becomes `; `. Letter case and everything else are kept as published,
+including the deposit date 1900-01-01 (386,072 rows). Column names are as before. `amount` and `mpf_match_amount`
+become numbers; the four date columns become dates (YYYY-MM-DD). `begin_date` and `end_date` are the report's date
+range.
+
+**Rows.** 940,861 rows were read. The 198 rows with no contributor name are dropped: no letters in the name, a name
+that starts with "Anonymous", "Unitemized" or "Non-itemized", or a name made only of words such as "aggregate",
+"various", "unknown" ("AGGREGATE, AGGREGATE" 61, "various, Various" 33, blank 22). 940,663 are kept. 12,675
+`contribution_id` values appear more than once: contributions and refunds or loan repayments are numbered separately,
+and 161 rows are listed twice in the same year's export. Rows dated to June 3, 2022 (the end of the previous build):
+715,241, against 700,456 before.
+
+**Cleaning.** `city_st_zip` is split into city, state and ZIP code. The address is normalized into `address_clean`;
+city, state and ZIP code are normalized into `city_clean`, `state_clean` and `zip_clean`. `na_flag` on
+`receipt_date`, `amount` and `organization_name`. `dupe_flag` on every published column except `contribution_id`, all
+copies flagged. `receipt_year` is the year of `receipt_date`. The code is in `state/ri/code/`: `ri_common.R`,
+`ri_contribs.R`.
+
+**Result.** 940,663 rows, 29 columns, UTF-8, dated 2002-01-01 to 2026-11-30. `na_flag` 3 rows; `dupe_flag` 10,150
+rows.

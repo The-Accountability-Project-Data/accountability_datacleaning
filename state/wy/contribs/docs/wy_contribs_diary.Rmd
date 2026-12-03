@@ -586,3 +586,37 @@ dict_raw <- tibble(
   col.names = c("Column", "Type", "Definition")
 ))
 ```
+
+## Update: November 2026
+
+The data was rebuilt into `wy_contribs_2009-2026.csv`, which replaces `wy_contribs.csv` and
+`wy_contribs_20081216-20201231.csv`.
+
+**Source.** The Wyoming Campaign Finance Information System (WYCFIS), <https://www.wycampaignfinance.gov/>, public
+contribution search (`GSF_SystemConfiguration/SearchContributions.aspx`), "All" tab (candidates, PACs, organizations and parties), status "Both Official Filings and Published
+Records" (the default), no other filter. One search per calendar year for 2008-2024 and one per quarter for 2025 and
+2026, each exported with the page's Export button, on November 29, 2026. The windows do not overlap. The
+rows have no ID. Every line is eight quoted fields joined by `","`; some values contain unescaped quotes
+(`CARL "BUNKY" R. LOUCKS`), so lines are split on those separators.
+
+**Amendments.** `filing_status` is FILED, PUBLISHED, AMEND - ADD or AMEND - DELETE. With no ID, an amendment cannot
+be matched to the entry it changes, so every row is kept with its status.
+
+
+**Rows.** 470,391 rows were exported. The 6,419 rows with no contributor name (anonymous 3,470, un-itemized 2,949) are
+dropped; 463,972 are kept. Filing status: FILED 448,168, AMEND - ADD 14,243, AMEND - DELETE 1,511, PUBLISHED 50.
+Contribution type: monetary 457,319, in-kind 5,722, loan 931. Recipient type: PAC 351,201, candidate committee
+56,636, party committee 36,988, candidate 19,143, organization 4. 2023-2026 hold most rows (2023 46,449; 2024
+107,110; 2025 69,336; 2026 97,186); Altria's PAC has 35,604 of the 2023 rows.
+
+**Reading.** Every column is read as text, trimmed, and an empty value is read as missing. Letter case and everything
+else are kept as published. `amount` becomes a number; `date` becomes a date (YYYY-MM-DD). The search shows each
+contributor as "NAME (CITY)", the city of the contributor's address; it is split into `contributor_name` and
+`contributor_city`.
+
+**Cleaning.** `city_state_zip` ("CITY, ST 12345") is kept and split into city, state and ZIP code, which are
+normalized into `city_clean`, `state_clean` and `zip_clean`. `na_flag` on `date`, `amount`, `contributor_name` and
+`recipient_name`. `dupe_flag` on every published column, all copies flagged. `year` is the year of `date`. The code
+is in `state/wy/code/`: `wy_common.R`, `wy_contribs.R`.
+
+**Result.** 463,972 rows, 15 columns, UTF-8, dated 2009-01-01 to 2026-11-20. `na_flag` 0 rows; `dupe_flag` 5,285 rows.

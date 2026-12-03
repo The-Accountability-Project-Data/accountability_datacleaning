@@ -767,3 +767,43 @@ aws_head <- head_object(aws_key, "publicaccountability")
 (aws_size <- as_fs_bytes(attr(aws_head, "content-length")))
 unname(aws_size == clean_size)
 ```
+
+## Update: December 2026
+
+The data was rebuilt into `id_expends_2020-2026.csv`, which replaces `id_expends_20200101-20231130.csv`.
+
+**Sources.** (1) The records-request file built in December 2023, `id_expends_20200101-20231130.csv` (86,638 rows,
+2020 to November 2023), from the former Sunshine system. Its published columns are kept as they are; the clean
+columns are made again. (2) The current Sunshine system, <https://sunshine.voteidaho.gov>, "Download Data": one CSV
+of expenditures per transaction year, 2023-2026, on December 2, 2026 (98,113 rows). It also lists independent
+expenditures and electioneering communications, loan and debt payments, debts, outstanding debt balances and
+returned expenditures; they are kept.
+
+**Reading the current system's files.** windows-1252, one record per CR LF. Quotation marks inside values are not
+escaped: a quoted value ends at a quotation mark followed by a comma; 1 record is read with a quoted value not
+allowed to hold `,,` or `,=`, and 2 with a quotation mark followed by `, ` (comma, space) not ending a quoted value.
+ZIP codes are written `="83702"`. Every column is read as text, trimmed, with an empty value read as missing; letter
+case and everything else as published.
+
+**Columns.** The current system's fields go into the earlier columns: `Transaction Id` to `id`, `Transaction Type` to
+`activity_type`, `Transaction Sub Type` to `spend_type`, `Filing Entity Name` to `from_name`, `Registration Type` to
+`from_type`, the payee's first and last name (or company name) to `to_name`, `Payee Type` to `to_type`, address lines
+1 and 2 to `to_address`, city, state and ZIP code to `to_city`, `to_state`, `to_zip`, and `report_name`,
+`election_year`, `election_type` as named. Its other fields are added at the end: `filing_entity_id`,
+`campaign_name`, `purpose`, `description`, `public_distribution_start_date`, `public_distribution_end_date`,
+`candidate_supported_opposed`, `candidate_office_sought`, `measure_supported_opposed`, `stance`, `amount_applied`,
+`amended`, `timed_report_name`, `timed_report_date`, `report_filed_date`. `source` names the source of each row. The
+current system has no report ID, report URL or filer address; its purpose goes in `purpose`, not `spend_codes`.
+
+**Rows.** 2023 is in both sources. A 2023 row of the records-request file is dropped when a current-system row has
+the same date and amount and a matching payee name (the same words, one name's words all in the other, or two words
+in common), one row for one row: 170 rows.
+
+**Cleaning.** `from_address`, `from_city`, `from_state` and `from_zip`, and the same `to_` columns, are normalized
+into the `_clean` columns. `na_flag` on `date`, `amount`, `from_name` and `to_name`. `dupe_flag` on every column
+except `id`, `report_id`, `report_url` and `source`, all copies flagged. `year` is the year of `date`. The code is in
+`state/id/code/`: `id_common.R`, `id_expends.R`.
+
+**Result.** 184,581 rows (86,468 from the records-request file, 98,113 from the current system), 66 columns, UTF-8,
+dated 2020-01-01 to 2026-12-01. `na_flag` 8,287 rows (mostly unitemized expenditures with no payee); `dupe_flag`
+5,417 rows. Rows by year: 2020 22,379; 2021 17,579; 2022 38,643; 2023 15,564; 2024 37,724; 2025 18,528; 2026 34,162.

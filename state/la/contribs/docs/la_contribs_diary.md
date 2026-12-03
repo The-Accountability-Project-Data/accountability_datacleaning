@@ -800,3 +800,35 @@ aws_head <- head_object(aws_path, "publicaccountability")
 (aws_size <- as_fs_bytes(attr(aws_head, "content-length")))
 unname(aws_size == clean_size)
 ```
+
+## Update: December 2026
+
+The data was rebuilt into `la_contribs_1997-2026.csv`, which replaces `la_contribs_19970101-20210927.csv`.
+
+**Source.** Louisiana Board of Ethics, campaign finance contributions search,
+<https://www.ethics.la.gov/CampaignFinanceSearch/SearchEFilingContributors.aspx>: a search on a date range only, then
+"Export Results to Spreadsheet (csv)". A search returns at most 500,000 rows, so the dates were searched in windows:
+everything to December 31, 2002 in one search, then one calendar year per search for 2003-2026, on December 1, 2026.
+The windows do not overlap. Each file's row count matches the count the search reported. The rows have no ID. Loans
+are in a separate search and are not included, as before.
+
+**Rows.** 4,319,558 rows were exported. The 525 rows with no contributor name are dropped: a blank name, a name that
+starts with "Anonymous", "Unitemized" or "Non-itemized", or a name made only of words such as "unknown", "various",
+"contributions" or "misc" ("ANONYMOUS" 247, "ANONYMOUS CONTRIBUTION" 55, "CONTRIBUTIONS" 50). 4,319,033 are kept.
+Contribution type: CONTRIB 4,237,949, IN-KIND 47,330, OTHER 34,036, ANON 243. Contributor type:
+individual 3,440,153, LEG 517,338, business 196,552, PAC 91,088 (both before the drop). Rows dated to September 27, 2021 (the end of the
+previous build): 3,413,806, against 3,381,935 before.
+
+**Reading.** Every column is read as text; values are trimmed, line breaks inside values become one space, and an
+empty value is read as missing. The export writes some characters as HTML entities (`&#39;`, `&quot;`, `&amp;` and
+others, in 100,847 values); these are decoded. Letter case and everything else are kept as published. Column names
+are in snake case, as before. `contribution_amt` becomes a number; `contribution_date` becomes a date (YYYY-MM-DD).
+
+**Cleaning.** The address lines are joined and normalized into `addr_clean`; city, state and ZIP code are normalized
+into `city_clean`, `state_clean` and `zip_clean`. `na_flag` on `contribution_date`, `contribution_amt`,
+`contributor_name` and the filer's name. `dupe_flag` on every published column, all copies flagged.
+`contribution_year` is the year of `contribution_date`. The code is in `state/la/code/`: `la_common.R`,
+`la_contribs.R`.
+
+**Result.** 4,319,033 rows, 24 columns, UTF-8, dated 1996-03-26 to 2026-11-30. `na_flag` 7 rows; `dupe_flag` 29,751
+rows.

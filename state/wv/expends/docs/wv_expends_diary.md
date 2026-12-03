@@ -873,3 +873,50 @@ wve %>%
     na = ""
   )
 ```
+
+## Update: November 2026
+
+The data was rebuilt into `wv_expends_2017-2026.csv`, which replaces `wv_expends_clean_new.csv`.
+
+**Source.** The West Virginia Secretary of State's Campaign Finance Reporting System (CFRS), <https://cfrs.wvsos.gov>,
+which was replaced in 2026. The download URLs used above are gone. Access Reports > Data Downloads has one CSV per
+transaction year for each data type, rebuilt nightly. The Expenditures files (2015 to 2026) and the Loans files (2016 to
+2026) were downloaded on November 27, 2026: `POST https://cfrs.wvsos.gov/api/Public-Service/AccessReport/getDataDownloadDataList`
+with `{"pageNumber": 1, "pageSize": 100, "dataType": "EXP"}` (or `"LOAN"`) lists the files, and
+`POST https://cfrs.wvsos.gov/api/Common-Service/AmazonCloudFront/getDownloadLinkWithoutCookies` with
+`{"s3FilePath": <path>}` returns a link to each. The Expenditures files have 12 columns: `RegistrantID`,
+`CommitteeName`, `CandidateName`, `TransactionType`, `ExpenditureType`, `ExpenditurePurpose`, `TransactionDate`,
+`TransactionAmount`, `RecipientType`, `RecipientName`, `RecipientAddress`, `FiledDate`. The address is one field. There is
+no transaction ID, report name or amendment flag. They hold transaction type "Expenditures" only (monetary, disbursement
+of excess funds, returns). Independent expenditures, payments to workers and debt payments are not in them, and the
+public search has no independent expenditures either. Loan payments are in the Loans files.
+
+The earlier build's independent expenditures, payments to workers, debt payments and loan payments (2018 to 2022) are
+kept, as published then and with their clean columns, and with their ID, committee type, support or oppose, candidate
+and report name (`earlier_*`). An earlier row that matches a new row (same committee, date and amount, ignoring letter
+case and punctuation) is left out.
+
+**Reading.** `state/wv/code/reparse.py` joins the files of each kind. They are Windows-1252 with CRLF line ends, and no
+value is quoted, so a comma inside a value splits it: 5,490 expenditure lines and 12 loan lines have more fields than the
+header, mostly addresses such as `1900 Kanawha Blvd, East`. They are rejoined: the transaction type, dates, amount and
+payee type are found by their values; the committee and candidate names are taken from the same registrant's other
+lines; the rest is split into the payee name and address, where the address is empty or ends in a state and ZIP code
+and starts like an address, a field does not start with a space (a comma typed inside a value is followed by one), and
+name suffixes (Jr, Inc, LLC ...) stay with the name. These rows have `rejoined` TRUE. No line was left out. Quote
+characters are part of the values. Every column is read as text and an empty field is read as missing. Letter case and
+everything else are kept as published. Amounts become numbers.
+
+**Rows.** New: 131,131 expenditures and 635 loan payments. Earlier build: 4,368 rows of the kept types, of which 210
+match a new row and are left out; 4,158 kept (2,995 independent expenditures, 845 payments to workers, 306 debt
+payments, 12 loan payments). Expenditures with no payee name are kept (`na_flag`).
+
+**Cleaning.** `na_flag` on `transaction_date`, `transaction_amount`, `recipient_name`, and the committee or candidate
+name. New rows: `dupe_flag` on every column, all copies flagged; `RecipientAddress` is kept and split into
+`recipient_street`, `recipient_city`, `recipient_state` and `recipient_zip`: state and ZIP code from the end; the city
+follows the last run of two or more spaces before them, or, where there is none, it is the ZIP code's city when the
+address ends with it. The street, ZIP code, state and city are normalized as above into `address_clean`, `zip_clean`,
+`state_clean` and `city_clean`. Earlier rows keep their `dupe_flag` and clean columns. `year` is the year of
+`transaction_date`. The code is in `state/wv/code/`: `reparse.py`, `wv_common.R`, `wv_expends.R`.
+
+**Result.** 135,924 rows, 31 columns, UTF-8, dated 2015-10-24 to 2026-10-19. `na_flag` 85 rows; `dupe_flag` 3,358
+rows; `rejoined` 5,494 rows.

@@ -626,3 +626,35 @@ ri %>%
   )
 ```
 
+
+## Update: December 2026
+
+The data was rebuilt into `ri_expends_2002-2026.csv`, which replaces `ri_expends_clean.csv` (2002-2019) and
+`ri_expends_clean20190731-20221104.csv`.
+
+**Source.** Rhode Island Board of Elections, Campaign Finance Electronic Reporting & Tracking System (ERTS), the
+expenditures report (`ExpenditureReport.aspx`, reached from <https://ricampaignfinance.com/RIPublic/Expenditures.aspx>),
+one calendar year per report for 2002-2026, each exported with "Export Detail to comma delimited file", on December 1,
+2026. The amounts by type match the report's own summary in every year (the summary leaves out the 3,275 rows with
+`zeroed_by_cf7` True).
+
+**Reading.** As for the contributions: a quoted value ends at a quotation mark followed by a comma or the end of the
+line; one row is read with a quoted value not allowed to hold a comma followed by a quotation mark. Every row reads.
+Every column is read as text; tabs and line breaks inside values become one space, values are trimmed, and an empty
+value is read as missing. `<BR>` in `incomplete_desc` becomes `; `. Letter case and everything else are kept as
+published. Column names are as before. `amount` and `osap` become numbers; the four date columns become dates
+(YYYY-MM-DD). `begin_date` and `end_date` are the report's date range.
+
+**Rows.** All 526,178 rows are kept. 16 `expenditure_id` values appear twice, listed twice in the same year's export.
+Disbursement type: Campaign Expenditure 471,049, Aggregate Expenditure 36,291, Refund of Contribution 8,742, Repayment
+of Loan 6,902, AP Repayment 3,194. Rows dated to November 4, 2022 (the end of the previous build): 411,792, against
+405,891 before.
+
+**Cleaning.** `city_st_zip` is split into city, state and ZIP code. The address is normalized into `address_clean`;
+city, state and ZIP code are normalized into `city_clean`, `state_clean` and `zip_clean`. `na_flag` on `exp_date`,
+`amount`, `full_name` and `organization_name`. `dupe_flag` on every published column except `expenditure_id`, all
+copies flagged. `exp_year` is the year of `exp_date`. The code is in `state/ri/code/`: `ri_common.R`,
+`ri_expends.R`.
+
+**Result.** 526,178 rows, 28 columns, UTF-8, dated 2002-01-06 to 2026-11-30. `na_flag` 36,067 rows (35,809 of them
+Aggregate Expenditure rows, which name no payee); `dupe_flag` 15,196 rows.

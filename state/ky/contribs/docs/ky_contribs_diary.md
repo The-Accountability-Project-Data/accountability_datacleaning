@@ -888,3 +888,34 @@ aws_head <- head_object(aws_path, "publicaccountability")
 (aws_size <- as_fs_bytes(attr(aws_head, "content-length")))
 unname(aws_size == clean_size)
 ```
+
+## Update: November 2026
+
+The data was rebuilt into `ky_contribs_2011-2026.csv`, which replaces `ky_contribs_clean.csv`.
+
+**Source.** The Kentucky Registry of Election Finance (KREF) public search, <https://secure.kentucky.gov/kref/publicsearch/>.
+Its CSV export was requested one calendar month at a time, January 2011 to November 2026, on November 28, 2026:
+`GET https://secure.kentucky.gov/kref/publicsearch/ExportContributors` with `MinimalDate` and `MaximalDate` set to the first and last day of the month (`ContributionSearchType=All`). The rows have no ID.
+No row is in two monthly files. The export has the same 34 columns as the earlier file.
+
+**Rows.** 1,020,642 rows were downloaded. Contributions with no contributor name are left out: 238,147 rows with a
+blank contributor name, a report total as the name ("TOTAL", "TOTAL RECEIPTS" ...), or a name that only says the
+contributors are not named ("Unitemized ...", "Various ...", "Anonymous", "Unknown Unknown" ...). By contribution
+type: unitemized 154,118, balance carried forward 33,672, cash 29,393, anonymous 9,082, other 8,381, income tax
+checkoff 2,090, interest 1,356, other types 55. Rows of type `CANDIDATE` and `CANDIDATE_DEBT_ASSUMPTION` are kept
+whether or not the contributor is named (the candidate's own money; 16,922 have no contributor name).
+
+**Reading.** Every column is read as text and an empty value is read as missing. Letter case and everything else
+are kept as published. Column names are in snake case, as in the earlier file. `amount` becomes a number;
+`receipt_date` and `election_date` become dates (YYYY-MM-DD). 84 receipt dates have a year after 2026 (such as
+`9201-12-22`); they are kept as published.
+
+**Cleaning.** `na_flag` on `receipt_date`, `amount`, the contributor name (`from_organization_name`, or first and
+last name) and the recipient name (`to_organization`, or first and last name). `dupe_flag` on every column, all
+copies flagged. The street (`address1`, `address2`), city, state and ZIP code are normalized as above into
+`address_clean`, `city_clean`, `state_clean` and `zip_clean`. `year` is the year of `receipt_date`, the date of the
+contribution (the earlier build had only `election_date`). The code is in `state/ky/code/`: `ky_common.R`,
+`ky_contribs.R`.
+
+**Result.** 782,495 rows, 41 columns, UTF-8, receipt dates 2011-01-01 to 2026-10-29 (and the 84 above). `na_flag`
+16,922 rows; `dupe_flag` 10,629 rows.

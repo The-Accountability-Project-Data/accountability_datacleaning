@@ -470,3 +470,27 @@ aws_head <- head_object(aws_path, "publicaccountability")
 (aws_size <- as_fs_bytes(attr(aws_head, "content-length")))
 unname(aws_size == clean_size)
 ```
+
+## Update: November 2026
+
+The data was rebuilt into `ky_expends_2011-2026.csv`, which replaces `ky_expends_clean.csv`.
+
+**Source.** The Kentucky Registry of Election Finance (KREF) public search, <https://secure.kentucky.gov/kref/publicsearch/>.
+Its CSV export was requested one calendar month at a time, January 2011 to November 2026, on November 28, 2026:
+`GET https://secure.kentucky.gov/kref/publicsearch/Export` with `MinimalDate` and `MaximalDate` set to the first and last day of the month (and `ElectionDate=01/01/0001 00:00:00`). The rows have no ID.
+No row is in two monthly files. The export has the same 16 columns as the earlier file.
+
+**Rows.** All 303,860 rows are kept. Disbursement codes: monetary 287,063, none 10,356, in kind 2,699, transfer
+2,069, debt assumption 894, income tax checkoff 779. `is_independent_expenditure` is True for 1,369 rows, False for
+32,764 and empty for the rest. The export has no payee address.
+
+**Reading.** Every column is read as text and an empty value is read as missing. Letter case and everything else
+are kept as published. `disbursement_amount` becomes a number; `disbursement_date` and `election_date` become dates
+(YYYY-MM-DD).
+
+**Cleaning.** `na_flag` on `disbursement_date`, `disbursement_amount`, the payee name (`organization_name`, or
+first and last name) and the payer name (`from_organization_name`, or the candidate's first and last name).
+`dupe_flag` on every column, all copies flagged. `year` is the year of `disbursement_date`. The code is in
+`state/ky/code/`: `ky_common.R`, `ky_expends.R`.
+
+**Result.** 303,860 rows, 19 columns, UTF-8, dated 2011-01-01 to 2026-10-19. `na_flag` 0 rows; `dupe_flag` 5,182 rows.

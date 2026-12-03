@@ -719,4 +719,32 @@ write_lines(
 )
 ```
 
+## Update: November 2026
 
+The data was rebuilt into `wy_expends_2009-2026.csv`, which replaces `wy_expends_clean.csv`.
+
+**Source.** The Wyoming Campaign Finance Information System (WYCFIS), <https://www.wycampaignfinance.gov/>, public
+expenditure search (`GSF_SystemConfiguration/SearchExpenditures.aspx`), "All" tab (candidates, PACs, organizations and parties), status "Both Official Filings and Published
+Records" (the default), no other filter. One search per calendar year for 2008-2024 and one per quarter for 2025 and
+2026 (2022 in two halves), each exported with the page's Export button, on November 29, 2026. The windows do not overlap. The
+rows have no ID. Every line is eight quoted fields joined by `","`; some values contain unescaped quotes
+(`CARL "BUNKY" R. LOUCKS`), so lines are split on those separators.
+
+**Amendments.** `filing_status` is FILED, PUBLISHED, AMEND - ADD or AMEND - DELETE. With no ID, an amendment cannot
+be matched to the entry it changes, so every row is kept with its status.
+
+
+**Rows.** All 93,791 rows are kept. Filing status: FILED 86,856, AMEND - ADD 6,132, AMEND - DELETE 685, PUBLISHED 118.
+Filer type: candidate committee 38,381, party committee 19,580, candidate 17,980, PAC 17,701, organization 149.
+
+**Reading.** Every column is read as text, trimmed, and an empty value is read as missing. Letter case and everything
+else are kept as published. `amount` becomes a number; `date` becomes a date (YYYY-MM-DD).
+
+**Cleaning.** `city_state_zip` is kept and split into city, state and ZIP code: "CITY, ST 12345", "CITY, ST", "ST",
+or "12345, ST" (the ZIP code in the city's place). ZIP codes are taken as published (some lost a leading zero:
+"AUBURN, MA 1501"). The parts are normalized into `city_clean`, `state_clean` and `zip_clean`; 27,324 rows have no
+city and 30,839 no ZIP code. `na_flag` on `date`, `amount`, `payee` and `filer_name`. `dupe_flag` on every published
+column, all copies flagged. `year` is the year of `date`. The code is in `state/wy/code/`: `wy_common.R`,
+`wy_expends.R`.
+
+**Result.** 93,791 rows, 14 columns, UTF-8, dated 2008-07-15 to 2026-11-23. `na_flag` 0 rows; `dupe_flag` 1,818 rows.

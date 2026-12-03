@@ -780,3 +780,34 @@ The following table describes the variables in our final exported file:
 | `zip_clean`   |                           | `character` | Normalized 5-digit ZIP code            |
 | `state_clean` |                           | `character` | Normalized 2-digit state abbreviation  |
 | `city_clean`  |                           | `character` | Normalized city name                   |
+
+## Update: December 2026
+
+The data was rebuilt into `la_expends_1997-2026.csv`, which replaces `la_expends_clean.csv`.
+
+**Source.** Louisiana Board of Ethics, campaign finance expenditures search,
+<https://www.ethics.la.gov/CampaignFinanceSearch/SearchEfilingExpenditures.aspx>: a search on a date range only, then
+"Export Results to Spreadsheet (csv)". A search returns at most 500,000 rows, so the dates were searched in windows:
+everything to December 31, 2002 in one search, then one calendar year per search for 2003-2026, on December 1, 2026.
+The windows do not overlap. Each file's row count matches the count the search reported. The rows have no ID. The
+search notes that an expenditure may appear more than once; rows are kept as published.
+
+**Rows.** 1,733,202 rows. Schedule: E-1 1,474,284, E-3 102,676, B 94,146, E-2 34,447, C 11,106, E-4 9,612, A 4,827,
+D 2,083, D-1 12, D-2 9. Rows dated to December 31, 2022 (the end of the previous build): 1,472,041, against
+1,445,196 before.
+
+**Reading.** Every column is read as text; values are trimmed (the export pads many with spaces), line breaks inside
+values become one space, and an empty value is read as missing. The export writes some characters as HTML entities
+(`&#39;`, `&quot;`, `&amp;` and others, in 142,764 values); these are decoded. Letter case and everything else are
+kept as published. Columns keep the previous build's names: the prefixes `filer_`, `report_`, `recipient_`,
+`expenditure_` and `candidate_` and the suffix `_name` are dropped (`last`, `first`, `code`, `type`, `number`,
+`schedule`, `recipient`, `addr1`, `addr2`, `city`, `state`, `zip`, `description`, `beneficiary`, `date`, `amount`).
+`amount` becomes a number; `date` becomes a date (YYYY-MM-DD).
+
+**Cleaning.** The address lines are joined and normalized into `addr_clean`; city, state and ZIP code are normalized
+into `city_clean`, `state_clean` and `zip_clean`. `na_flag` on `date`, `amount`, `recipient` and the filer's name.
+`dupe_flag` on every published column, all copies flagged. `year` is the year of `date`. The code is in
+`state/la/code/`: `la_common.R`, `la_expends.R`.
+
+**Result.** 1,733,202 rows, 23 columns, UTF-8, dated 1970-01-01 to 2026-12-02 (dates as published). `na_flag` 251
+rows; `dupe_flag` 20,687 rows.

@@ -745,3 +745,47 @@ dict_raw <- tibble(
   col.names = c("Column", "Type", "Definition")
 ))
 ```
+
+## Update: November 2026
+
+The data was rebuilt into `wv_contribs_2017-2026.csv`, which replaces `wv_contribs.csv`.
+
+**Source.** The West Virginia Secretary of State's Campaign Finance Reporting System (CFRS), <https://cfrs.wvsos.gov>,
+which was replaced in 2026. The download API used above is gone. Access Reports > Data Downloads has one CSV per
+transaction year for each data type, rebuilt nightly. The Contributions files (2016 to 2026) and the Loans files (2016 to
+2026) were downloaded on November 27, 2026: `POST https://cfrs.wvsos.gov/api/Public-Service/AccessReport/getDataDownloadDataList`
+with `{"pageNumber": 1, "pageSize": 100, "dataType": "CON"}` (or `"LOAN"`) lists the files, and
+`POST https://cfrs.wvsos.gov/api/Common-Service/AmazonCloudFront/getDownloadLinkWithoutCookies` with
+`{"s3FilePath": <path>}` returns a link to each. The files have 12 columns (Loans: 11, no employer):
+`RegistrantID`, `CommitteeName`, `CandidateName`, `TransactionType`, `TransactionCategory`, `TransactionDate`,
+`TransactionAmount`, `ContributorPayeeType`, `ContributorPayeeName`, `ContributorAddress`, `EmployerName`, `FiledDate`.
+The address is one field (street, city, state and ZIP code). There is no transaction ID, occupation, report name or
+amendment flag. The full replacement holds 98.9% of the earlier build's rows (same date and amount, and the same
+committee, candidate or contributor last name).
+
+**Reading.** `state/wv/code/reparse.py` joins the files of each kind. They are Windows-1252 with CRLF line ends, and no
+value is quoted, so a comma inside a value splits it: 71 contribution lines and 12 loan lines have more fields than the
+header. They are rejoined: the transaction type, category, date, amount and contributor type are found by their values;
+the committee and candidate names are taken from the same registrant's other lines; the rest is split into the
+contributor name, address and employer, where the address is empty or ends in a state and ZIP code and starts like an
+address, a field does not start with a space (a comma typed inside a value is followed by one), and name suffixes
+(Jr, III, MD ...) stay with the name. These rows have `rejoined` TRUE. No line was left out. Quote characters are part
+of the values. Every column is read as text and an empty field is read as missing. Letter case and everything else are
+kept as published. Amounts become numbers.
+
+**Rows.** 424,536 contributions; from the Loans files, 1,936 loans and loan forgiveness (loan payments are in the
+expenditures). Contributions with no contributor name are left out: 791, of which 184 are blank and the rest name no
+contributor ("Unitemized Receipts", "Various Individuals", "Misc Small Donor", "Anonymous Donation", cash collected at
+events). The rows are as published, including duplicates.
+
+**Cleaning.** `na_flag` on `transaction_date`, `transaction_amount`, `contributor_payee_name`, and the committee or
+candidate name. `dupe_flag` on every column, all copies flagged. `ContributorAddress` is kept and split into
+`contributor_street`, `contributor_city`, `contributor_state` and `contributor_zip`: state and ZIP code from the end; the
+city follows the last run of two or more spaces before them, or, where there is none, it is the ZIP code's city when the
+address ends with it. 179,860 addresses have a city, 1,097 a state and ZIP code only, 429 neither (street only); 244,295
+are blank. The street, ZIP code, state and city are normalized as above into `address_clean`, `zip_clean`, `state_clean`
+and `city_clean`. `year` is the year of `transaction_date`. The code is in `state/wv/code/`: `reparse.py`,
+`wv_common.R`, `wv_contribs.R`.
+
+**Result.** 425,681 rows (423,745 contributions, 1,936 loans), 24 columns, UTF-8, dated 2016-03-01 to 2026-10-18.
+`na_flag` 0 rows; `dupe_flag` 31,117 rows; `rejoined` 79 rows.

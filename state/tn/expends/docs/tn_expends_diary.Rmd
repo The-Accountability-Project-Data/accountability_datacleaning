@@ -721,3 +721,30 @@ aws_head <- head_object(aws_path, "publicaccountability")
 unname(aws_size == clean_size)
 ```
 
+## Update: December 2026
+
+The data from report year 2021 on was rebuilt into `tn_expends_2021-2026.csv`, which replaces
+`tn_expends_2022-20230714.csv`. `tn_expends_2004-20210930.csv` is unchanged. Report year 2021 is included: the
+earlier file holds it only through June 2021.
+
+**Source.** Tennessee Bureau of Ethics and Campaign Finance, <https://apps.tn.gov/tncamp/public/cesearch.htm>: an
+expenditures search for each report year 2021-2026, every payer type, every field shown, on December 1-2, 2026. The
+results come in chunks of up to 999 rows; each chunk was exported with the CSV link and the next chunk requested
+with "More", as before (325 chunks, 205,057 rows).
+
+**Reading.** The export is windows-1252 and escapes quotation marks with a backslash (`\"`); it is read that way.
+Every column is read as text, values are trimmed, and an empty value is read as missing. Column names are as before.
+`amount` becomes a number; `date` becomes a date (YYYY-MM-DD). 8 dates that are not real dates (`10/72/2021`,
+`02/31/2022`) are left missing.
+
+**Rows.** At 97 of the 319 chunk boundaries, the first row of a chunk repeats the last row of the chunk before; the
+repeats are dropped. Report year 2021 was partly in the earlier file: 4,457 of its 19,191 rows are in
+`tn_expends_2004-20210930.csv` with the same values and are dropped (copy by copy). 200,503 rows are kept.
+
+**Cleaning.** `vendor_address` ("street, CITY , ST, ZIP") is split into street, city, state and ZIP code. The street
+is normalized into `addr_clean`; city, state and ZIP code into `city_clean`, `state_clean` and `zip_clean`. `na_flag`
+on `date`, `amount`, `candidate_pac_name` and `vendor_name`. `dupe_flag` on every published column, all copies
+flagged. `year` is the year of `date`. The code is in `state/tn/code/`: `tn_common.R`, `tn_expends.R`.
+
+**Result.** 200,503 rows, 19 columns, UTF-8, dated 2020-12-30 to 2026-10-27. `na_flag` 681 rows; `dupe_flag` 2,377
+rows.
