@@ -683,3 +683,39 @@ aklr %>%
     na = ""
   )
 ```
+
+## Update: December 2026
+
+### Source
+
+The Alaska Public Offices Commission's Lobbyist Registration Filings search
+(<https://aws.state.ak.us/ApocReports/Lobbying/LORForms.aspx>) was run on December 4, 2026 with Report Year "Any"
+and Status "Complete, Not Amended", and exported with "Export All Pages" as CSV in a web browser. The search
+returned 8,143 registrations, report years 2010 through 2027; the export has the same 8,143 rows and the same 51
+columns as the 2023 download. "Complete, Not Amended" leaves out registrations that were replaced by an amendment;
+the amendments themselves are kept (371 rows have an `amending` value). `result` is the export's row number.
+
+### Comparison with the previous file
+
+The previous file had 6,821 rows for report years 2010-2023; this one has 6,511. 313 of the previous rows are not
+in the new file; for 281 of them the same lobbyist, employer and report year is in the new file (an earlier version
+of an amended registration). The new file has 53 rows for 2010-2023 that the previous file did not.
+
+### Cleaning
+
+The code is in `state/ak/lobby/code/ak_lobby_reg.R`, with its log. Steps:
+
+- Every column read as text; blanks are missing values.
+- Dates are written as YYYY-MM-DD and True/False as TRUE/FALSE, as in the previous file.
+- `start_year` is the year of `start_date`.
+- Addresses, ZIP codes, states and cities are normalized as in 2023, into `address_norm`, `zip_norm`,
+  `state_region_norm`, `city_swap` and the `legislative_` and `employer_contact_` equivalents.
+- `na_flag` marks a row missing the lobbyist's last name, the address, the employer contact's last name or the
+  start date (1 row).
+- `dupe_flag` marks rows identical in every published column except `result` (none).
+- The columns are those of the previous file, in the same order, followed by `date_qualified_as_lobbyist` and
+  `dupe_flag`.
+
+### Result
+
+`ak_lobby_reg_2010-2027.csv`: 8,143 rows, 65 columns, UTF-8.

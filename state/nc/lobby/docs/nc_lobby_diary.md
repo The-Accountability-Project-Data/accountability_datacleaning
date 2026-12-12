@@ -609,3 +609,27 @@ write_csv(
   na = ""
 )
 ```
+
+## Update: December 2026
+
+Code: `state/nc/lobby/code/nc_lobby_reg.R` (log `nc_lobby_reg.log`). Output: `nc_lobby_reg_1993-2025.csv`,
+55,030 rows, 40 columns.
+
+- **Source.** The Secretary of State's [Lobbying Download](https://www.sosnc.gov/online_services/lobbying/download)
+  page, 2026-12-04: "All previous terms (Text)" (terms 1993-1994 through 2024) and "2026 (Text)", which holds term
+  2025 only; the Excel copy of "2026" also holds 2025. No file has the 2026 term.
+- **Layout.** Tab-delimited, UTF-8. The header names 25 columns but every row has 27 fields: each address has three
+  lines, and the last two fields (always blank, always "False") match no header name and are dropped. Fields are
+  read by position; `lobby_address3` and `prin_address3` are added.
+- **Rows.** One per lobbyist x principal x term, as published. Every term has more rows than the 2023 file (48,954 vs
+  44,009 for 1993-1994 through 2023). The file gives principals' current names for past terms, so many 2023-file
+  principals appear under new names (e.g. "NCHA, Inc. d/b/a North Carolina Healthcare Association").
+- **Year.** `year` is the first year of the term ("1993-1994" -> 1993), with `term_start_year` and `term_end_year`.
+  Terms are two years through 2005-2006 and one year from 2007.
+- **Clean columns** as in 2023: address lines joined and normalized, phones, 5-digit ZIPs, states (invalid -> NA),
+  cities normalized and swapped for the ZIP code's city where one letter off or an abbreviation. The 2023 hand fixes
+  from a geocoding check are not repeated.
+- `dupe_flag`: rows identical in every published field (1,458). `na_flag`: no lobbyist name, lobbyist city or
+  principal city (88).
+- **Upload.** `csv/nc_lobby_reg_1993-2025.csv` replaces `csv/nc_lobby_reg_clean.csv` (archived). The dataset
+  mapping now takes the year from `year`; before, it read `term` and left the year blank on every row.

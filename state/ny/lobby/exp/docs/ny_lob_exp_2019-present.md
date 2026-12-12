@@ -330,3 +330,42 @@ write_csv(
 ```
 
 ### Dictionary
+
+
+## Update: December 2026
+
+The expenditures were rebuilt for 2019-2026 into `ny_lob_exp_2019-2026.csv`, which replaces
+`ny_lob_exp_2019-2022.csv`. Records are now lobbyists' bi-monthly reports rather than yearly totals.
+
+**Source.** Commission on Ethics and Lobbying in Government (COELIG, formerly JCOPE), Public Search Query,
+<https://reports.ethics.ny.gov/PublicQuery>: Search by Lobbying Focus, Subjects Lobbied, subject ALL, filer type
+Lobbyist, filing type Bi Monthlies, one search for each year and two-month period from January/February 2019 to
+November/December 2026. The page fills its results table from
+`POST https://reports.ethics.ny.gov/publicquery/Focus/GetSubjectsLobbied`; that response, with every row (the table's
+"ALL" length), was saved for each period on December 3, 2026 as `exp/data/raw/subjects_<year>_<period>.json`.
+The Lobbyist Bi-Monthly Reports on data.ny.gov were not used: they repeat each report once for every combination of
+its subjects, bills, parties lobbied and other activity fields.
+
+**Rows.** One row per bi-monthly report (Form Submission ID): a principal lobbyist's report for a contractual client
+and its beneficial client(s) in a two-month period. An amended report appears once, as its latest amendment
+(`filing_type` BI-MONTHLY AMENDMENT). Reports not yet accepted by the Commission (`form_status` SUBMITTED, 4,150 rows)
+are kept. Values are as published, trimmed. A report with more than one principal lobbyist or client has their names,
+IDs and addresses joined with " ; ".
+
+**Amounts.** `compensation` is the report's compensation for the period. `total_expenses` is the report's total of
+its other lobbying expenses (expenses of $75 or less in the aggregate, salaries of non-lobbying employees, and
+itemized expenses). Reimbursed expenses and the itemized expenses themselves are not in the search results and are
+not included.
+
+**Columns.** Year, period, the principal lobbyist, contractual client and beneficial client (name, the Commission's
+ID, current name, address), compensation, total expenses, subjects lobbied (joined with " ; "), filing type, form
+status, form submission ID and confirmation number. `year` is the report's year.
+
+**Cleaning.** Each address ("street<BR/>CITY, ST ZIP") is split into street, city, state and ZIP code. Streets are
+normalized into `*_addr_clean`; city, state and ZIP code into `*_city_clean`, `*_state_clean` and `*_zip_clean`.
+`dupe_flag` on every column except the form IDs, all copies flagged. `na_flag` where the contractual client, principal
+lobbyist or compensation is missing. The code is in `state/ny/lobby/code/`: `ny_lobby_common.R`, `ny_lob_exp.R`.
+
+**Result.** 241,149 rows, 44 columns. Reports by year: 2019 28,622; 2020 29,208; 2021 29,114; 2022 31,015; 2023
+31,380; 2024 32,013; 2025 32,274; 2026 27,523 (through September/October, and 13 November/December reports).
+`dupe_flag` 0 rows; `na_flag` 19 rows.

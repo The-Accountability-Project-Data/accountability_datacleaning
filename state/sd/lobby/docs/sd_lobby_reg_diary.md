@@ -558,3 +558,62 @@ sd_reg %>%
     na = ""
   )
 ```
+
+
+## Update: December 2026
+
+The data was rebuilt for 2012-2027 from the Secretary of State's
+[lobbyist search](https://sosenterprise.sd.gov/BusinessServices/Lobbyist/LobbyistSearch.aspx), scraped on Dec. 8, 2026.
+The script is `code/sd_lobby_reg.R` and its log `code/sd_lobby_reg.log`; the raw pages and JSON lines are in
+`data/raw/sos_scrape_2026-12-08/`.
+
+### Source
+
+The site's yearly export covers 2023-2027 only and has no dates. Its search, with "All Years" selected, returns
+registrations from 2012 on, capped at 1,000 results per search. The search's last-name box is a contains match, so
+registrations were collected with last-name searches of one or more letters, each refined until it returned fewer
+than 1,000 rows (1,113 searches; 66,693 result rows; 10,371 distinct registrations). Each registration's detail page
+was then read (10,371 pages) for the lobbyist type, occupation, employment, registration and authorization dates,
+agent and subject of legislation. Requests were spaced 1.5 seconds apart.
+
+### Wrangle
+
+- One row per registration (registration number and year). Every registration found by the searches has a detail
+  page.
+- Registration numbers are kept as published, with leading zeros (the 2020 file dropped them).
+- "City, ST ZIP" cells were split into city, state and ZIP; 44 lobbyist and 6 employer cells (foreign and APO
+  addresses, a misspelled state) do not split and are kept in the combined column only.
+- Phone and email, published together, were split into `lobbyist_phone` and `lobbyist_email`.
+- Dates were converted to YYYY-MM-DD.
+- `na_flag` marks the 360 registrations with no authorization date (mostly "Pending Authorization").
+- `dupe_flag` marks 12 registrations identical in every field but the registration number.
+- New columns: `lobbyist_type` (private or public), `agent_name`, `detail_registration_status`,
+  `lobbyist_state_clean`, `employer_state_clean` and `dupe_flag`.
+
+### Compared with the 2020 file
+
+All 3,069 registrations in the 2020 file (2016-2020) are in the rebuild, with the same counts for 2016-2019. 2020 has
+658 rows against 639, from registrations filed after the earlier scrape.
+
+| year | rows | employers | lobbyists |
+|---:|---:|---:|---:|
+| 2012 | 618 | 409 | 351 |
+| 2013 | 620 | 383 | 382 |
+| 2014 | 598 | 357 | 330 |
+| 2015 | 622 | 382 | 364 |
+| 2016 | 623 | 361 | 348 |
+| 2017 | 597 | 349 | 324 |
+| 2018 | 585 | 386 | 331 |
+| 2019 | 625 | 355 | 344 |
+| 2020 | 658 | 372 | 358 |
+| 2021 | 661 | 383 | 348 |
+| 2022 | 744 | 424 | 407 |
+| 2023 | 734 | 427 | 399 |
+| 2024 | 752 | 435 | 397 |
+| 2025 | 829 | 461 | 430 |
+| 2026 | 947 | 485 | 458 |
+| 2027 | 158 | 98 | 84 |
+
+### Export
+
+`data/clean/sd_lobby_reg_2012-2027.csv`: 10,371 rows, 35 columns, UTF-8.

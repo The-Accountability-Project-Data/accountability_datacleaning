@@ -585,3 +585,67 @@ dir_create(clean_dir)
     na = ""
   )
 ```
+
+## Update: December 2026
+
+Rebuilt from the Mississippi Secretary of State's lobbyist directory exports for registration years 2010 through
+2027. Code: `code/ms_lobby_reg.R`; log beside it.
+
+### Source
+
+The Secretary of State's lobbying site (lobbying.sos.ms.gov) exports its lobbyist directory by registration year, in
+two files: by lobbyist (`ExportLobbyistDirectoryToExcel.ashx?type=1&year=<year>`) and by client
+(`ExportClientDirectoryToExcel.ashx?type=3&year=<year>`). The `HandlerWrap.aspx` links used in 2023 open these. All
+36 files (2010-2027) were downloaded on 2026-12-08 (`data/raw/sos_2026-12-08/`, with `manifest.json`). They are
+HTML tables saved as `.xls`.
+
+- Lobbyist export: first and last name, registration date, certification number, client name, and the lobbyist's
+  address and phone. 19,146 rows.
+- Client export: client name, phone, fax, address, registration date, certification number and a description
+  ("Lobbyist: ... ; Client: ..."). 19,190 rows.
+
+Registration runs by calendar year. Registrations for a year can be filed in December of the year before.
+
+### Rows
+
+- One row per row of the lobbyist export, meaning one lobbyist on one certification in one registration year:
+  19,146 rows, 38 columns (`data/clean/ms_lobby_reg_2010-2027.csv`, UTF-8). The 2023 file's 31 columns come first,
+  in order. New columns follow: `registration_year`, `lobbyist_client_name` (the client name in the lobbyist
+  export), `client_state_clean`, `state_clean`, `client_match`, `na_flag`, `dupe_flag`.
+- The client's phone, fax, address, registration date and description come from the client export, matched by
+  certification number within the same year. A certification can list several lobbyists. In 66 cases the client
+  export has more than one row for a certification; the row used is the one whose description names that lobbyist.
+  12 lobbyist rows have no client row; they keep the client name from the lobbyist export. 18 rows have a client
+  name in the client export that differs from the one in the lobbyist export; the client export's name is used.
+- Values as published, in the site's case (the 2023 file was uppercased). `date` and `client_date` are the
+  registration dates (ISO).
+- `year` is the registration year of the export. The 2023 file took the year from the registration date, so
+  registrations filed in December for the next year were counted in the earlier year (2010: 502 rows there; the
+  2010 export has one registration). 6,668 rows have a registration date in the year before their registration
+  year.
+- Addresses are normalized with campfin. Cities are swapped for the ZIP code's city where the name is an abbreviation
+  or one letter off.
+- `dupe_flag`: none. `na_flag`: none.
+- Compared with the 2023 file (10,646 rows, 2010-2020): 10,581 of its 10,601 certification numbers are in the new
+  build. A second file uploaded in 2023 for 2020-2022 was never loaded; this build covers those years.
+
+| year | rows | clients | lobbyists |
+|---|---|---|---|
+| 2010 | 1 | 1 | 1 |
+| 2011 | 983 | 631 | 446 |
+| 2012 | 1,019 | 656 | 445 |
+| 2013 | 1,053 | 655 | 466 |
+| 2014 | 1,072 | 664 | 469 |
+| 2015 | 1,001 | 634 | 437 |
+| 2016 | 1,164 | 657 | 437 |
+| 2017 | 1,091 | 627 | 404 |
+| 2018 | 1,104 | 612 | 410 |
+| 2019 | 1,133 | 621 | 430 |
+| 2020 | 1,218 | 681 | 432 |
+| 2021 | 1,243 | 695 | 414 |
+| 2022 | 1,313 | 752 | 447 |
+| 2023 | 1,294 | 759 | 422 |
+| 2024 | 1,435 | 785 | 443 |
+| 2025 | 1,453 | 783 | 420 |
+| 2026 | 1,530 | 876 | 454 |
+| 2027 | 39 | 34 | 20 |

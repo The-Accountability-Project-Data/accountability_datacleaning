@@ -526,3 +526,72 @@ wa %>%
     na = ""
   )
 ```
+
+## Update: December 2026
+
+Both files were rebuilt from the Washington Public Disclosure Commission (PDC) tables on data.wa.gov, downloaded
+2026-12-05 (`data/raw/pdc_2026-12-05/`). Code: `code/wa_lobby_common.R`, `code/wa_lobby_reg.R`,
+`code/wa_lobby_comp.R`; logs beside them. The PDC releases the data on the condition that it is not used for
+commercial purposes (RCW 42.56.070(9), AGO 1975 No. 15).
+
+### Source
+
+| Table | Socrata id | Rows | Years |
+|---|---|---|---|
+| Lobbyist Employment Registrations | xhn7-64im | 29,094 | 2016-2028 |
+| Pre-2016 Lobbyist Employment Registrations | x2x6-7bd8 | 12,728 | 2007-2015 |
+| Lobbyist Agent Employers | e7sd-jbuy | 56,869 | 2016-2028 |
+| Lobbyist Compensation and Expenses by Source | 9nnw-c693 | 342,539 | 2016-2026 |
+| Pre-2016 Lobbyist Compensation and Expenses by Source | 3v2j-kqbi | 131,063 | 2009-2015 |
+
+Row counts matched the API counts. The CSV exports were read as text; doubled quotes left inside values by the
+reader (the JSON `employment_period` column and some names) were undone.
+
+### Registrations (`wa_lobby_reg_2007-2028.csv`)
+
+- One row per lobbyist (firm) x employer (client) x employment year, from the two employment registration tables:
+  41,822 rows, 29 columns. `year` is `employment_year`. Registrations already filed for 2027 (419) and 2028 (357)
+  are kept.
+- Pre-2016 rows carry the old PDC ids ("KEATA 1031") in `lobbyist_id` and `employer_id`, and the current ids from
+  `new_filer_id` / `new_employer_id` in `lobbyist_id_new` / `employer_id_new`. For 2016 on the two are the same.
+- `contractor_id` / `contractor_name`: the firm that subcontracted the registration (2016 on; blank in the pre-2016
+  table).
+- `employment_months`: the months listed in `employment_period`, as a range ("1-12") or a list.
+- `firm_agents`: the firm's registered agents for that year from the Lobbyist Agent Employers table, joined with
+  " ; " (2016 on; 29,027 rows).
+- Firm address, phone and email from the Lobbyist Agent Employers table, using each firm's latest year; pre-2016
+  rows join by the current id. "Street, CITY, ST, ZIP" is split at its last three commas and normalized into
+  `address_clean`, `city_clean` (swapped for the ZIP code's city where an abbreviation or one letter off),
+  `state_clean` and `zip_clean`. 38,600 rows have a firm address (2016 on: 29,090 of 29,094; pre-2016: 9,510).
+- `na_flag`: 95 pre-2016 rows with no employer. `dupe_flag`: 4.
+
+### Compensation and expenses (`wa_lobby_comp_2009-2026.csv`, new)
+
+- One row per monthly L2 report x funding source, from the two compensation tables: 391,355 rows, 53 columns. A
+  funding source is a client, or the firm itself (type "Lobbyist", "<firm> (Self)") for expenses no client paid.
+  The PDC tables hold the current version of each report.
+- A firm's own "(Self)" line is dropped when every amount on it is 0 (82,247 rows: 896 pre-2016, 81,351 from 2016).
+  Client rows where every amount is 0 are kept and marked `all_zero` (70,915).
+- The pre-2016 table lacks sub-lobbyist and net compensation, independent expenditures, direct and indirect
+  expenses and the totals; those columns are blank for 2009-2015.
+- `period_start` is the first day of `filing_period` ("10/2026" -> 2026-10-01); `year` is its year. `receipt_date`
+  and `first_filed_at` are ISO dates.
+- `payer` is `employer_name`, or `funding_source_name` where there is no employer.
+- Firm address columns as for registrations (363,927 rows have one).
+- 2016 and 2017 have fewer rows than the years around them (13,086 and 10,205), as published.
+
+| year | rows | not all zero | compensation |
+|---|---|---|---|
+| 2009 | 18,578 | 15,375 | $41,150,679 |
+| 2015 | 19,580 | 16,107 | $49,298,320 |
+| 2016 | 13,086 | 9,553 | $30,189,947 |
+| 2017 | 10,205 | 8,423 | $25,678,970 |
+| 2020 | 25,694 | 20,800 | $66,208,196 |
+| 2025 | 29,026 | 24,783 | $93,731,500 |
+| 2026 | 24,184 | 19,932 | $76,341,062 |
+
+Both files are UTF-8.
+
+- **Upload.** `csv/wa_lobby_reg_2007-2028.csv` replaces `csv/wa_lobbyist_clean.csv` (archived) for dataset 470,
+  Washington Lobbyists. `csv/wa_lobby_comp_2009-2026.csv` is a new dataset, 543, Washington Lobbying Compensation
+  and Expenses.

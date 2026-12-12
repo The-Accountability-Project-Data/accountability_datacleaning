@@ -249,3 +249,53 @@ la_exp %>%
   write_csv(path = glue("{clean_exp_dir}/la_exp_clean.csv"),
             na = "")
 ```
+
+
+## Update: December 2026
+
+The data was rebuilt for report periods 2009-2026, `data/clean/la_lobby_exp_2009-2026.csv` (187,059 rows, 33
+columns, UTF-8), by `code/la_lobby_exp.R` (log `code/la_lobby_exp.log`).
+
+### Sources
+
+| Report years | Source | Rows |
+|---|---|---:|
+| 2009-2018 | rows of the 2020 build (`la_exp_clean.csv`, records request of Dec. 9, 2020) | 156,052 |
+| 2019-2026 | Board of Ethics lobbyist expenditure search, "Export to CSV", Dec. 9, 2026 | 31,007 |
+
+- The 2020 build's rows include the monthly "no expense" filings ($0, no recipient): 11,727 of 2015's 16,063 rows,
+  for example. Its rows with an expense match the website's export for the same year (2015: 4,336 in both). The
+  website exports expenditures only, so report years from 2019 on have no "no expense" rows. 2019 is taken from the
+  website, which has 4,031 expenditures against the 2020 build's 3,566.
+- The website's search was exported by report period: by calendar year for 2009-2021, and in January-June,
+  July-September and October-December pieces for 2022-2026. (The site returns nothing for a July-December range,
+  and the 2022 full-year search timed out.)
+- The export has no lobbyist ID, mailing address or filing date. The lobbyist's address, phone, registration status
+  and employer (with the employer's address) were taken from each lobbyist's detail page on the Board's lobbyist
+  search, Dec. 9, 2026, matched by the lobbyist's name as listed (589 of the 591 lobbyists in 2019-2026; the site
+  returns an error page for the other two). 30,212 of the 31,007 website rows have an address.
+- The website's text is HTML-escaped (`&#39;`); it was unescaped. Values are otherwise as published (the 2020
+  build's were uppercased).
+
+### Wrangle
+
+- Website rows: the lobbyist's "LAST, FIRST MIDDLE" was split into name parts and the recipient's "LAST, FIRST" into
+  `last_name` and `first_name`; the group event description goes in `group_description`. `year` is the report
+  period's year (the 2020 build's `year` is the year filed). Amounts are written as numbers.
+- The lobbyist's address was normalized into `m_street_norm`, `m_city_clean`, `m_state_norm` and `m_zip5`, the
+  2020 build's columns.
+- New columns: `lobbyist_phone`, `lobbyist_status`, `lobbyist_employer`, `employer_street`, `employer_city`,
+  `employer_state`, `employer_zip` and `source`.
+- `dupe_flag` marks 1,046 rows identical in every field.
+
+| Report year | rows | expenditures | with an address | amount ($) |
+|---:|---:|---:|---:|---:|
+| 2018 | 17,013 | 4,613 | 16,905 | 492,748 |
+| 2019 | 4,031 | 4,031 | 3,892 | 538,920 |
+| 2020 | 3,513 | 3,513 | 3,434 | 352,055 |
+| 2021 | 4,264 | 4,264 | 4,143 | 435,176 |
+| 2022 | 4,579 | 4,579 | 4,514 | 663,583 |
+| 2023 | 3,368 | 3,368 | 3,237 | 563,196 |
+| 2024 | 4,748 | 4,748 | 4,620 | 643,502 |
+| 2025 | 3,542 | 3,542 | 3,489 | 591,370 |
+| 2026 | 2,962 | 2,962 | 2,883 | 592,141 |

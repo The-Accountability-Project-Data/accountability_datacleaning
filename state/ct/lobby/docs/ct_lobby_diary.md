@@ -674,3 +674,43 @@ ct_join %>%
     na = ""
   )
 ```
+
+
+## Update: December 2026
+
+The registrations were rebuilt for 2009-2026 into `ct_lobby_reg_2008-2026.csv`, which replaces `ct_lobby_reg.csv`.
+
+**Source.** Office of State Ethics (OSE), Lobbyist Registration Portal, [Additional Reports](https://www.oseapps.ct.gov/NewLobbyist/PublicReports/AdditionalReports.aspx):
+"Export to CSV" of three reports for each two-year registration period, 2009-2010 to 2025-2026, saved December 3,
+2026 as `data/raw/ose/<report>_<period>.csv`: Registrations by Client, Communicator, Bus Org and Registration Dates
+(`reg_by_client`), All Registrants - Client (`all_registrants_client`) and the Communicator Lobbyist List
+(`communicator_list`). The site answers scripted requests with a bot check; the files were exported in a browser.
+
+**Rows.** One row per row of the registrations report: a client's registration of a communicator. A communicator is
+an individual lobbyist (in-house, or a member of a business organization), or the business organization itself (Comm
+Type and Communicator Name "1"). A client registering its own in-house lobbyists also has a row of its own with no
+communicator and no business organization (2,260 rows); these are kept and flagged in `na_flag`. "1" and "-" in the
+source mean no value and are left empty. Values are as published, trimmed.
+
+**Joins, by period.** The client's address, phone, email and registration and termination dates come from All
+Registrants - Client, by client name (105 names listed twice in a period keep their latest registration; 14 rows have
+no match). The lobbyist's address, email, member type and status come from the Communicator Lobbyist List, by last
+name, first name and organization (the business organization, or the client for in-house lobbyists): 21,765 of 23,720
+individual lobbyist rows; another 1,573 match by name alone, where the name is listed once in the period.
+
+**Columns.** The previous file's columns, in order, then new ones: `period`, `registration_date` (of the
+registration row), `year` (from `registration_date`), `lobbyist_name` (the individual lobbyist as "First Last", or
+the business organization on its own row), and clean state and ZIP columns. Lobbyist names come from the
+registrations report on every individual row, not only on rows matched to the list. Communicator names carry
+"(Terminated: date)" in the source; that goes to `communicator_status`, and `communicator_name_clean` has the name
+without it.
+
+**Cleaning.** Streets are normalized into `*_address_clean`, cities into `*_city_clean` (with a swap to the ZIP
+code's city where it is an abbreviation of it or one letter off), and state and ZIP codes into `*_state_clean` and
+`*_zip_clean`. `dupe_flag` on every column, all copies flagged. `na_flag` where the client, the lobbyist or the
+registration date is missing. The code is in `state/ct/lobby/code/`: `ct_lobby_common.R`, `ct_lobby_reg.R`.
+
+**Result.** 29,031 rows, 46 columns. By period: 2009-2010 2,814; 2011-2012 3,069; 2013-2014 3,183; 2015-2016
+3,242; 2017-2018 3,238; 2019-2020 3,234; 2021-2022 3,257; 2023-2024 3,521; 2025-2026 3,473. Registration dates run
+from late 2008 (registrations for the 2009 session) to 2026; one row has no date. `dupe_flag` 53 rows; `na_flag`
+2,261 rows.

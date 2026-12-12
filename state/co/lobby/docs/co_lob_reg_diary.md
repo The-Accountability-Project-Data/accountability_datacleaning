@@ -587,3 +587,52 @@ write_csv(
   na = ""
 )
 ```
+
+## Update: December 2026
+
+Rebuilt from the Professional Lobbyist Clients table. Code: `code/co_lobby_reg.R`.
+
+### Source
+
+The Socrata tables used in 2020-2023 (35k5-cv8s, eqsm-7ah7, bqa5-gr84) are gone. The Colorado Secretary of State
+publishes the "Professional Lobbyist" tables on data.colorado.gov instead, refreshed weekly. Downloaded 2026-12-05
+(`data/raw/cosos_2026-12-05/`); row counts matched the API counts.
+
+| Table | Socrata id | Rows | Fiscal years |
+|---|---|---|---|
+| Professional Lobbyist Clients | vp65-spyn | 104,238 | 1995-96 to 2026-27 |
+| Professional Lobbyist Directory | yk7f-aegj | 5,789 | one row per lobbyist |
+| Professional Lobbyist Expenditures | synw-se9p | 7,455 | 2015-16 to 2026-27 |
+| Professional Lobbyist Income | dxfk-9ifj | 346,585 | 1995-96 to 2026-27 |
+
+Colorado's fiscal year runs July to June. All columns were read as text, trimmed, blanks made missing; values as
+published. Dates are ISO. The clients, expenditures and income tables give the lobbyist's ZIP only; the lobbyist's
+address, phone, middle name, suffix, type and status come from the directory by primary lobbyist ID, which holds
+each lobbyist's current address. Firms have no first or last name in the source; their name (`lobbyistName`) is in
+`lobbyist_last_name`, as in the earlier files. Addresses are normalized with campfin; cities are swapped for the ZIP
+code's city where an abbreviation or one letter off. Code: `code/co_lobby_common.R` and the scripts below, logs
+beside them.
+
+### Rows
+
+- One row per row of the clients table (lobbyist x client x fiscal year): 104,238 rows, 48 columns
+  (`co_lobby_reg_1995-2026.csv`, UTF-8). The 2023 file's 28 columns come first, in order; new columns follow
+  (lobbyist name as published, middle name, suffix, firm, phone, type, designation, status, registration end date;
+  client phone, industry, business type, begin and end dates, status, CEO names; `fiscal_year`; `*_state_clean`).
+- `year` is the first year of the fiscal year ("2015-2016" -> 2015). The 2023 file took the year from the
+  registration ID, one year later than the fiscal year for some registrations; four of its rows had 2055.
+- `first_year`: first four digits of the primary lobbyist ID.
+- `dupe_flag`: 2,493 rows identical to another in every column (2,053 extra copies), kept. `na_flag`: 38 rows with
+  no client name.
+- Compared with the 2023 file (82,470 rows, 1995-2023): 76,688 of its 79,307 registration ID x client pairs are in
+  the new table. 1,152 of its registration IDs (1,819 rows, 1,543 of them 1995-1998) are not in the state's table
+  and are not carried over.
+
+| year | rows | lobbyists | clients |
+|---|---|---|---|
+| 1995 | 660 | 218 | 436 |
+| 2000 | 2,556 | 516 | 1,244 |
+| 2010 | 3,040 | 616 | 1,790 |
+| 2020 | 4,512 | 794 | 2,206 |
+| 2025 | 6,242 | 1,097 | 2,678 |
+| 2026 | 5,232 | 723 | 2,231 |

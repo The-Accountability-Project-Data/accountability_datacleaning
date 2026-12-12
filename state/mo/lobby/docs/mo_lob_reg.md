@@ -1121,3 +1121,26 @@ write_csv(
   na = ""
 )
 ```
+
+## Update: December 2026
+
+Code: `state/mo/lobby/code/mo_lob_reg_2019.R` (log `mo_lob_reg_2019.log`). Two files in the columns of the 2020 file,
+with `registration_year`, `date_lob_began`, `relationship_removed_date`, `mecid_p`, `company_name`, `phone`, `email`,
+`p_phone`, `p_contact`, `p_industry` and `dupe_flag` added at the end.
+
+1. `mo_lob_reg_1991-2018.csv`: the 2020 file (`mo_lob_reg_1999-2018.csv`, 23,961 rows), with the new columns empty.
+2. `mo_lob_reg_2019-2023.csv`: 33,127 rows from the Missouri Ethics Commission's bulk export of its lobbyist filing
+   system, [LFS_Records.zip](https://mec.mo.gov/WebDocs/Downloads/LFS_Records.zip), saved 2026-12-03 through a
+   browser (the site's bot check blocks scripts). Its files are dated 2023-11-03. The text files are windows-1252.
+   - One row per lobbyist, principal and registration year: each annual registration joined to the lobbyist's
+     principal relationships active in that year (relationship start on or before Dec. 31, end empty or on or after
+     Jan. 1). Ten registrations with no active principal are kept once, flagged with `na_flag`.
+   - Lobbyist, principal and registration-type records keep dated versions; each row takes the version in effect at
+     the end of the registration year. Relationship records replaced by a later version (1,100) and registrations
+     marked deleted (15) are dropped.
+   - `year` is the registration year. A registration for 2019 is often filed in December 2018.
+   - `ent_date`, `zip4` and `all3` are not in the new system and are empty.
+
+**Registrations from 2024 on are not included.** The bulk export ends with registrations filed through Nov. 2, 2023.
+The commission's Lobbyist/Principal Registration Report Data page lists only current registrations, with no dates,
+and is not used.

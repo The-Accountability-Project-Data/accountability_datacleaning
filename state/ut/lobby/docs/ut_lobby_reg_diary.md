@@ -406,3 +406,61 @@ ut_bind %>%
     na = ""
   )
 ```
+
+## Update: December 2026
+
+Rebuilt from the Utah Lieutenant Governor's lobbyist disclosure site, covering links that began in 2012 through
+2026. Code: `code/ut_lobby_reg.R`; log beside it.
+
+### Source
+
+The 2020 file was a copy of the registration data from the Lieutenant Governor's office. The public site's page
+"Lobbyists by Organization (client)" (https://lobbyist.utah.gov/Search/LobbyistByPrincipal) lists every
+lobbyist-organization link, active and canceled, in one table. It was saved on 2026-12-08
+(`data/raw/lg_2026-12-08/lobbyist_by_principal.html`, with `manifest.json`).
+
+The table has 10,282 rows. Each row gives:
+
+- the lobbyist ("Last, First"), with the license cancellation date if the license was canceled;
+- the type: Principal (a client, 8,259 rows) or Business (the lobbyist's firm or employer, 2,023 rows);
+- the organization's name, street, "City, ZIP" and phone. The state is not shown;
+- begin and end dates.
+
+### Rows
+
+- One row per Principal link, as in 2020: 8,259 rows, 23 columns (`data/clean/ut_lobby_reg_2012-2026.csv`,
+  UTF-8). The 2020 file's 21 columns come first, in order; new columns follow: `license_canceled_date` and
+  `state_clean`.
+- `business` lists the lobbyist's Business organizations whose dates overlap the link's dates, joined with " ; ".
+  8,254 links have one; 112 have more than one. For in-house lobbyists, the Business organization is often the
+  principal itself.
+- Values are as published (the 2020 file was uppercased). Dates are ISO. `date` and `year` come from the begin
+  date, as in 2020.
+- The address, phone and city are the organization's (the principal's).
+- The site publishes no state; `state` is blank. `state_clean` is the ZIP code's state where the ZIP is in
+  one state. 74 rows have a ZIP with no such state.
+- Addresses are normalized with campfin. Cities are swapped for the ZIP code's city where the name is an
+  abbreviation or one letter off.
+- `dupe_flag`: 47 rows are identical to another row, kept. `na_flag`: none.
+- Compared with the 2020 file (4,467 rows, as of Jan. 9, 2020):
+  - Row counts per year are the same for 2012-2018. 2019 has 508 rows (509 before), and 2020 has 401 rows (28 in a
+    file taken in January).
+  - 4,269 of its 4,415 lobbyist x principal x begin-date combinations are in the new build.
+
+| year | rows | principals | lobbyists | still open |
+|---|---|---|---|---|
+| 2012 | 535 | 355 | 174 | 154 |
+| 2013 | 876 | 595 | 300 | 201 |
+| 2014 | 570 | 371 | 170 | 110 |
+| 2015 | 589 | 392 | 186 | 106 |
+| 2016 | 461 | 309 | 171 | 97 |
+| 2017 | 440 | 323 | 172 | 76 |
+| 2018 | 459 | 317 | 174 | 104 |
+| 2019 | 508 | 349 | 203 | 128 |
+| 2020 | 401 | 278 | 162 | 114 |
+| 2021 | 508 | 375 | 177 | 161 |
+| 2022 | 511 | 356 | 210 | 213 |
+| 2023 | 565 | 412 | 206 | 246 |
+| 2024 | 477 | 370 | 187 | 264 |
+| 2025 | 710 | 521 | 234 | 439 |
+| 2026 | 649 | 485 | 243 | 574 |

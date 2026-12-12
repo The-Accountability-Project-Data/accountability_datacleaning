@@ -611,3 +611,33 @@ write_csv(
   na = ""
 )
 ```
+
+## Update: December 2026
+
+Code: `state/tx/lobby/code/tx_lobby_reg.R` (log `tx_lobby_reg.log`). Output:
+`tx_lobby_reg_2016-2026.csv`, 98,846 rows, 35 columns.
+
+- **Source.** The Texas Ethics Commission's
+  [Lobby Registration Lists](https://www.ethics.texas.gov/data-reports/lobby/lobby-registration-lists/) page lists
+  2020-2026. "Registered Lobbyists (with client information), Excel, Sorted by Lobbyist Name" was downloaded for each
+  year on 2026-12-04, with the PDF of the same list for its key to the compensation codes. The 2016-2019 lists are no
+  longer posted; their rows are taken from the previous file (`tx_lobby_reg_2016-2023.csv`). That file joined the
+  yearly lists in order, each sorted by lobbyist name, so the list a row came from is where the name order starts over.
+  The 2020-2022 parts of the previous file have the same row counts as the lists now posted.
+- **Rows.** One per lobbyist x client x list year, as published. `report_year` is the list's year. `year` is the year
+  of `begin`, or `report_year` where there is no `begin` (lobbyists listed with no client).
+- **Compensation.** `amount` is TEC's code, kept as published. `amount_range`, `amount_min` and `amount_max` give its
+  dollar range:
+  - `LOBBCOMP01`-`LOBBCOMP13` from that year's key. The ranges change each year.
+  - The 2016-2019 lists used codes naming the top of the range (`LT10000`, `LT24999`, ... `LT499999`); these take the
+    range of the 2020 key with the same top (`LT24999` = $10,000 - $24,999.99). So do the few `LT` codes in later lists,
+    and `100,000-149,000` (2018-2019).
+  - `LOBBCOMPEXACTAMT` and `EXACTAMT`: the amount in `exact`. `LOBBCOMPEQZERO`, `EQZERO` and `0`: $0.
+  - The 2020 key prints LOBBCOMP03 as "$25,000 - $49,000.99"; the range is written as $25,000 - $49,999.99.
+  - Some rows have an amount in `exact` along with a range code (e.g. 2022 LOBBCOMP13 with 2046000.0); `exact` is kept
+    as published and the range follows the code.
+- **Clean columns.** Addresses (both lines), ZIP, state and city with `campfin`, then a city swap against `zipcodes`
+  where the clean city is an abbreviation of, or one letter from, the ZIP code's city. Added `lob_state_clean` and
+  `pri_state_clean`.
+- `na_flag`: no lobbyist or no client (1,129). `dupe_flag`: rows identical in every published column within a list
+  year (2,832).

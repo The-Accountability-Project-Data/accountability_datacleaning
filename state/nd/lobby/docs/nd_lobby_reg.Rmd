@@ -273,3 +273,49 @@ nd_lobby_reg %>%
             na = "")
 ```
 
+
+## Update: December 2026
+
+Rebuilt from the North Dakota Secretary of State's registered lobbyist lists for registration years 2014-2015
+through 2026-2027. Code: `code/nd_lobby_reg.R`; log beside it.
+
+### Source
+
+The Secretary of State publishes one CSV per registration year (July 1 to June 30) at
+`https://firststop.sos.nd.gov/api/list/csv/<first year>`. Requests from a script were refused (HTTP 403); the 13
+files were saved from a browser on 2026-12-08 (`data/raw/sos_2026-12-08/Lobbyists_<YYYY>-<YYYY>.csv`). Each has
+the same 21 columns as in 2020 (the last one empty, from a trailing comma), UTF-8. One row per lobbyist x
+organization represented in that registration year. There are no dates.
+
+### Rows
+
+- 9,737 rows, 34 columns (`data/clean/nd_lobby_reg_2014-2026.csv`, UTF-8). The 2020 file's 28 columns come
+  first, in order; new columns follow: `registration_year` ("2025-2026"), `state_clean`, `city_clean`,
+  `org_state_clean`, `org_city_clean`, `na_flag`.
+- Values as published (mixed case in recent years). `year` is the registration year's first year, as in the 2020
+  file.
+- `full_address_norm` and `full_org_address_norm` join the three address lines and normalize them with campfin, as
+  in 2020; the third line sometimes holds a contact name, as published. Cities are swapped for the ZIP code's city
+  where an abbreviation or one letter off.
+- `dupe_flag`: 39 rows identical to another in every column of the same year, kept. `na_flag`: none (every row has
+  a lobbyist last name and an organization).
+- Compared with the 2020 file (3,341 rows, 2015-2019): the row counts for 2015-2016 through 2018-2019 are the same;
+  2019-2020 has 510 rows (478 in the file downloaded in February 2020, partway through the year). 3,283 of its 3,340
+  (year, registration number, organization) combinations are in the new files; the other 57 are not in the state's
+  current lists and are not carried over.
+
+| registration year | rows | lobbyists | organizations |
+|---|---|---|---|
+| 2014-2015 | 950 | 414 | 448 |
+| 2015-2016 | 454 | 185 | 249 |
+| 2016-2017 | 917 | 425 | 435 |
+| 2017-2018 | 446 | 184 | 207 |
+| 2018-2019 | 1,046 | 503 | 521 |
+| 2019-2020 | 510 | 231 | 276 |
+| 2020-2021 | 967 | 440 | 566 |
+| 2021-2022 | 555 | 243 | 343 |
+| 2022-2023 | 1,002 | 462 | 603 |
+| 2023-2024 | 519 | 216 | 342 |
+| 2024-2025 | 1,108 | 517 | 677 |
+| 2025-2026 | 557 | 252 | 356 |
+| 2026-2027 | 706 | 300 | 425 |

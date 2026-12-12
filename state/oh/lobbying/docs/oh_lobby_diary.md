@@ -613,3 +613,27 @@ ohlr %>%
     na = ""
   )
 ```
+
+## Update: December 2026
+
+Code: `state/oh/lobbying/code/oh_lobby_reg.R` (log `oh_lobby_reg.log`), in place of the code above. Output
+`oh_lobby_reg_2009-2026.csv`, 162,279 rows, in the 27 columns of the 2023 file.
+
+- **Download:** 2026-12-03, for each year from
+  2009 to 2026, `Excel_ActiveAgentDetails.aspx?y=<year>` and `Excel_ActiveEmployerSummary.aspx?d=6/30/<year>`
+  (36 requests). The report page's year menu lists 2022-2026 only; the download links still serve every year.
+- **Reading:**
+  - Every field is quoted, but quotes inside a field are not escaped (nicknames such as `William "Lion Man"`). Each
+    line is split on `","` instead of being parsed as CSV.
+  - In the employer files, the last field ("Retirement") sometimes holds an HTML fragment (`<td>YES"`); only the first
+    nine employer fields are used.
+  - The source's "Agent L Name" column holds the first name and "Agent F Name" the last name. Both are kept as
+    published.
+- **Employer address:** from the same year's June 30 employer list, by employer name. An employer not on that list
+  takes its address from the nearest year's list (the later one on a tie): 8,113 rows. 2,182 rows have no employer
+  address in any year's list (415 of them in 2026, employers registered after June 30).
+- **Addresses:** the street address is normalized with `usps_street` for both parties (the 2023 code used
+  `usps_city` for the employer). The city swap against `zipcodes` is kept; the refinr step is not.
+- **Flags:** `dupe_flag` marks 898 rows repeated in the source within a year; `na_flag` 3.
+- **Counts:** 2009-2010 match the 2023 file. 2011-2022 have 1-2 fewer rows a year, from the nickname lines the 2023
+  code read differently. 2023 has 11,006 rows (10,528 in the mid-2023 download). 2024 11,991; 2025 11,737; 2026 12,671.

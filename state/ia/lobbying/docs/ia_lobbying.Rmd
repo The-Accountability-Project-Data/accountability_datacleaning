@@ -532,3 +532,69 @@ ia_lobby %>%
   )
 ```
 
+
+## Update: December 2026
+
+Rebuilt from the Iowa Legislature's lobbyist reports for every General Assembly session from GA 83 session 1 (2009)
+to GA 92 session 1 (2027). Code: `code/ia_lobby_reg.R`; log beside it.
+
+### Source
+
+The Legislature's lobbyist search (https://www.legis.iowa.gov/lobbyist/reports/searchLobby) has a "Download Excel"
+export, by client and by lobbyist, for each session. All 38 exports (19 sessions x 2) were downloaded 2026-12-08
+(`data/raw/legis_2026-12-08/`, with `manifest.json`). The export works only after the search page has been loaded
+in the same browsing session.
+
+- By client: client name, address ("street; City, ST ZIP") and the client's lobbyists in one cell, separated by
+  commas. 17,053 rows.
+- By lobbyist: name, address, email, whether the lobbyist represents the governor's office, the executive branch or
+  the legislative branch, comments and clients. 12,391 rows.
+
+There are no dates. Registrations are valid to the end of the calendar year, and session 1 and 2 of a General
+Assembly are its first and second calendar years.
+
+### Rows
+
+- One row per client x lobbyist x session: the client file's lobbyist cell is split on commas, and a part with no
+  space ("Jr.", "D.D.", "DNP") is joined to the name before it. 42,263 rows, 35 columns
+  (`data/clean/ia_lobby_reg_2009-2027.csv`, UTF-8). The 2023 file's 25 columns come first, in order; new columns
+  follow: `year`, `general_assembly`, `session`, `cl_address_raw`, `cl_city`, `lb_address_raw`, `lb_city`,
+  `lb_match`, `na_flag`, `dupe_flag`.
+- Values as published, in the site's case (the 2023 file was uppercased).
+- `year` and `cl_year`: 1842 + 2 x General Assembly + session, the calendar year. 2027 has the registrations filed
+  so far for the 2027 session.
+- Lobbyist address, email and branches come from the same session's lobbyist file, by name, where the name appears
+  once in that file (`lb_match`). 38 names appear more than once in a session's file (different people with the same
+  name, or one person listed twice) and are not joined; 194 of 42,260 client x lobbyist rows have no lobbyist
+  address.
+- Addresses are split into street, city, state and ZIP at the last ";" and ",". The site writes a missing value as
+  "null", which is left blank. Many lobbyist addresses have no state ("Des Moines, null 50266"); `lb_state` is blank
+  as published and `lb_state_clean` takes the ZIP code's state where the ZIP is in one state (4,689 rows; 20 for
+  clients). Addresses are normalized with campfin; cities are swapped for the ZIP code's city where an abbreviation
+  or one letter off.
+- `dupe_flag`: 801 rows identical to another in the same session (the same client listed twice, or a lobbyist
+  listed twice for a client), kept (the 2023 file dropped them). `na_flag`: 3 client rows with no lobbyist listed.
+- Compared with the 2023 file (29,503 rows, 2009-2022): 28,561 of its 29,470 year x client x lobbyist combinations
+  are in the new build. Row counts per year are within a few percent; the new build keeps duplicates.
+
+| year | General Assembly, session | rows | clients | lobbyists |
+|---|---|---|---|---|
+| 2009 | 83, 1 | 893 | 403 | 228 |
+| 2010 | 83, 2 | 1,788 | 716 | 633 |
+| 2011 | 84, 1 | 1,828 | 758 | 658 |
+| 2012 | 84, 2 | 1,950 | 803 | 624 |
+| 2013 | 85, 1 | 2,075 | 843 | 686 |
+| 2014 | 85, 2 | 2,010 | 823 | 641 |
+| 2015 | 86, 1 | 2,356 | 907 | 694 |
+| 2016 | 86, 2 | 2,388 | 873 | 650 |
+| 2017 | 87, 1 | 2,477 | 943 | 704 |
+| 2018 | 87, 2 | 2,452 | 964 | 640 |
+| 2019 | 88, 1 | 2,442 | 991 | 691 |
+| 2020 | 88, 2 | 2,465 | 996 | 673 |
+| 2021 | 89, 1 | 2,450 | 1,053 | 686 |
+| 2022 | 89, 2 | 2,544 | 1,052 | 653 |
+| 2023 | 90, 1 | 2,657 | 1,089 | 674 |
+| 2024 | 90, 2 | 2,872 | 1,088 | 639 |
+| 2025 | 91, 1 | 2,935 | 1,124 | 660 |
+| 2026 | 91, 2 | 2,910 | 1,157 | 654 |
+| 2027 | 92, 1 | 771 | 467 | 192 |

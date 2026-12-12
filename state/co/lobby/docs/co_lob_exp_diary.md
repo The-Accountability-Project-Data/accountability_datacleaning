@@ -717,3 +717,53 @@ write_csv(
   na = ""
 )
 ```
+
+## Update: December 2026
+
+Fiscal years to 2014-15 are kept from the 2023 file; the Professional Lobbyist Expenditures table supplies fiscal
+year 2015-16 on. Code: `code/co_lobby_exp.R`.
+
+### Source
+
+The Socrata tables used in 2020-2023 (35k5-cv8s, eqsm-7ah7, bqa5-gr84) are gone. The Colorado Secretary of State
+publishes the "Professional Lobbyist" tables on data.colorado.gov instead, refreshed weekly. Downloaded 2026-12-05
+(`data/raw/cosos_2026-12-05/`); row counts matched the API counts.
+
+| Table | Socrata id | Rows | Fiscal years |
+|---|---|---|---|
+| Professional Lobbyist Clients | vp65-spyn | 104,238 | 1995-96 to 2026-27 |
+| Professional Lobbyist Directory | yk7f-aegj | 5,789 | one row per lobbyist |
+| Professional Lobbyist Expenditures | synw-se9p | 7,455 | 2015-16 to 2026-27 |
+| Professional Lobbyist Income | dxfk-9ifj | 346,585 | 1995-96 to 2026-27 |
+
+Colorado's fiscal year runs July to June. All columns were read as text, trimmed, blanks made missing; values as
+published. Dates are ISO. The clients, expenditures and income tables give the lobbyist's ZIP only; the lobbyist's
+address, phone, middle name, suffix, type and status come from the directory by primary lobbyist ID, which holds
+each lobbyist's current address. Firms have no first or last name in the source; their name (`lobbyistName`) is in
+`lobbyist_last_name`, as in the earlier files. Addresses are normalized with campfin; cities are swapped for the ZIP
+code's city where an abbreviation or one letter off. Code: `code/co_lobby_common.R` and the scripts below, logs
+beside them.
+
+### Rows
+
+- 72,566 rows, 33 columns (`co_lobby_exp_1995-2026.csv`, UTF-8). The 2023 file's 25 columns come first; then
+  `source`, lobbyist name as published, firm, middle name, suffix, phone, the ZIP given in the expenditures table,
+  and `fiscal_year_label` ("2015-2016").
+- 2023 file (`source` "2023 file"): its 64,891 rows with `fiscal_year` 1995-2015 and 220 rows with no fiscal year,
+  unchanged. Its `fiscal_year` is the year the fiscal year ends.
+- New table (`source` "data.colorado.gov 2026-12-05"): 7,455 rows, one per itemized expenditure. `fiscal_year` is
+  the year the fiscal year ends; `year` is the year of the report due date, as in the 2023 file.
+  `expenditure_for_media_flag` is "true"/"false" as published (the 2023 rows have Y/N). `na_flag`: 1,783 rows with
+  no payee name; `dupe_flag`: 22.
+- For fiscal years 2016-2023 the 2023 file had 4,353 rows and the new table has 4,679; 4,309 of the 2023 rows
+  match a new row on fiscal year, lobbyist ID, date and amount. The 2023 file's fiscal year 2023 was partial (334).
+
+| fiscal year (ending) | rows | amount |
+|---|---|---|
+| 1996 | 6,855 | $634,671 |
+| 2006 | 2,539 | $1,753,054 |
+| 2015 | 704 | $1,335,887 |
+| 2016 | 638 | $709,289 |
+| 2024 | 885 | $9,199,060 |
+| 2026 | 869 | $11,605,468 |
+| 2027 | 142 | $1,347,942 |

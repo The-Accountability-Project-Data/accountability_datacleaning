@@ -499,3 +499,23 @@ write_csv(
   na = ""
 )
 ```
+
+## Update: December 2026
+
+Code: `state/mo/lobby/code/mo_lob_exp_2019.R` (log `mo_lob_exp_2019.log`). Two files in the columns of the 2020 file,
+with `amended`, `version_from`, `version_to` and `na_flag` added at the end.
+
+1. `mo_lob_exp_2004-2018.csv`: the 2020 file (171,485 rows) without its 827 rows from the 2019 filing system (the
+   rows with a `report_group_id`), 170,658 rows. Year values such as 2103 and 3013 are kept as published.
+2. `mo_lob_exp_2019-2026.csv`: the Missouri Ethics Commission's
+   [Lobbyist Expenditure Search](https://mec.mo.gov/MEC/Lobbying/LobExpSearch.aspx), all expenditure and recipient
+   types, 01/01/2018 to 12/03/2026, Export to CSV, saved 2026-12-03 through a browser (the site's bot check blocks
+   scripts). The first expenditure is dated 01/02/2019.
+   - 1,711 rows; the 137 with a "Version To" are earlier versions replaced by an amended report and are dropped:
+     1,574 rows.
+   - One unescaped quoted name in the export (`Joseph D. "Chip" Sheppard, III`) is repaired before parsing.
+   - Recipient "Last, First - Title" becomes `recipient_name` "First Last" and `recipient_title`. For a spouse/child or
+     staff member the official in parentheses goes to `public_official` and `public_official_name`. Group recipients
+     go to `group`.
+   - `year` is the year of `expenditure_date`. `report`, the ID columns and `public_official_title` are not in the export.
+   - The export has far fewer rows than 2004-2018: 643 in 2019, 47-271 a year since.

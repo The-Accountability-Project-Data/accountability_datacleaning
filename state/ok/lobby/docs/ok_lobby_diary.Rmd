@@ -165,3 +165,27 @@ write_csv(
 )
 ```
 
+
+## Update: December 2026
+
+### Source
+The Oklahoma Ethics Commission's Guardian system (<https://guardian.ok.gov>), public search pages "Lobbyist
+Principals" and "Lobbyists", exported as CSV with a blank search (everyone) on 2026-12-10. The principals export has
+the principal, the lobbyist and the status (Active, Terminated, Non-Renewed). The lobbyists export has each
+lobbyist's type, status and email. Neither has dates, IDs or addresses; the data is a snapshot of the registrations
+on file in Guardian on that day.
+
+### Reading
+- One lobbyist's name has unquoted quotation marks (`GILL, LOYED "TREY'"`); it is read whole.
+- The lobbyist's type, status and email are joined by the lobbyist's name where that name appears once in the
+  lobbyists export (3,613 of 4,080 rows; 96 names appear more than once and are not joined).
+- Names "LAST, FIRST" or "LAST, SUFFIX, FIRST" are split into last name, suffix and first name; `lobbyist_name` is
+  "FIRST LAST SUFFIX".
+
+### Result
+`ok_lobby_principals_snapshot_2026.csv`: 4,080 rows (1,743 principals, 1,913 lobbyists; 2,332 active, 1,159
+terminated, 589 non-renewed), 12 columns, UTF-8. One row has no principal (`na_flag`); 26 rows repeat another
+(`dupe_flag`). No year column: the source has no dates. Code: `state/ok/lobby/code/ok_lobby_reg.R` (log
+`ok_lobby_reg.log`).
+
+Lobbyist expenditures are a separate dataset: `ok_lobby_exp_diary.md`.

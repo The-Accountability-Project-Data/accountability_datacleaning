@@ -435,3 +435,35 @@ ctlc_clean %>%
     na = ""
   )
 ```
+
+
+## Update: December 2026
+
+The compensation data was rebuilt for 2009-2026 into `ct_lobby_comp_2009-2026.csv`, which replaces
+`ct_lobby_exp.csv`.
+
+**Source.** Office of State Ethics (OSE), Lobbyist Registration Portal, [Additional Reports](https://www.oseapps.ct.gov/NewLobbyist/PublicReports/AdditionalReports.aspx),
+Issues/Financial Reports: "Export to CSV" of Communicator Detail Compensation for each two-year registration period,
+2009-2010 to 2025-2026, saved December 3, 2026 as `data/raw/ose/comm_detail_comp_<period>.csv`. The site answers
+scripted requests with a bot check; the files were exported in a browser.
+
+**Rows.** One row per communicator (an individual lobbyist or a business organization), client and type of lobbying
+(Administrative or Legislative), with compensation, sales tax, reimbursed expenses and total for the two-year
+period. The report also has a "ClientTotal" row for each communicator and client, the sum of its type rows (checked:
+equal for every pair in every period); the 16,037 ClientTotal rows are dropped. Values are as published, trimmed;
+dollar amounts are read as numbers.
+
+**Year.** The report has no date. `session` is the two-year period and `year` is its first year (2023 for
+2023-2024).
+
+**Joins, by period.** The client's address, phone and email from All Registrants - Client, by client name (28,412 of
+28,797 rows). An individual lobbyist's address and email from the Communicator Lobbyist List, by "First Last" where
+that name is listed once in the period (10,100 rows); business organizations have no address in these reports.
+
+**Columns.** The previous file's columns, in order, then new ones: `year`, the client's street and city as published,
+clean state and ZIP columns, and `na_flag`. The code is in `state/ct/lobby/code/`: `ct_lobby_common.R`,
+`ct_lobby_comp.R`.
+
+**Result.** 28,797 rows, 31 columns. Rows and total by period: 2009-2010 2,636, $67.8M; 2011-2012 2,967, $75.2M;
+2013-2014 3,082, $81.4M; 2015-2016 3,390, $87.5M; 2017-2018 3,294, $94.3M; 2019-2020 3,330, $91.1M; 2021-2022
+3,333, $99.4M; 2023-2024 3,615, $106.7M; 2025-2026 3,150, $58.2M. `dupe_flag` 12 rows; `na_flag` 0.

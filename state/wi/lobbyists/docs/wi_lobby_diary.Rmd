@@ -403,3 +403,75 @@ wi_lobby %>%
   )
 ```
 
+
+## Update: December 2026
+
+Rebuilt from the Wisconsin Ethics Commission's Eye on Lobbying site (lobbying.wi.gov) for every legislative session
+from 2003-2004 to 2027-2028. The 2019 file (a records request covering 2013-2019) is replaced. Code:
+`code/wi_lobby_common.R`, `code/wi_lobby_reg.R`; log beside them.
+
+### Source
+
+Downloaded 2026-12-06 (`data/raw/eol_2026-12-06/<session>/`), for each session 2003REG to 2027REG:
+
+- `lobbyist_list.html`: every licensed lobbyist, with lobbyist ID, name ("Last, First"), license type and employer.
+- `lobbyists/<id>.html`: each lobbyist's page, with name, employer, address, phone, fax, email, license dates and
+  the "Principals Represented" table (principal ID, exclusive, authorized on, withdrawn on, re-authorized). The
+  lobbyist pages are the only place the site links lobbyists to principals.
+- `principals.xls`: the session's Principals export, one row per principal (ID, mailing address, phone, email,
+  contact, registration and cessation dates).
+
+The site did not serve 12 lobbyist pages: it redirected to its home page, or returned an error for names with
+quotation marks. These lobbyists have no rows.
+
+| Session | Lobbyist ID | Lobbyist | Employer |
+|---|---|---|---|
+| 2009REG | 4455 | Andrew Cook | Hamilton Consulting Group |
+| 2011REG | 5432 | Waldo "Buck" Martin | Martin & Associates |
+| 2011REG | 5932 | Andrew Cook | Hamilton Consulting Group |
+| 2013REG | 6667 | Andrew Cook | Hamilton Consulting Group |
+| 2013REG | 6787 | Kip J Kobussen | Sentry Insurance a Mutual Company |
+| 2017REG | 8084 | Andrew Cook | The Hamilton Consulting Group LLC |
+| 2019REG | 8757 | Andrew Cook | The Hamilton Consulting Group LLC |
+| 2019REG | 9157 | Primitivo Torres | Voces de la Frontera Action, Inc. |
+| 2021REG | 9830 | Primitivo Torres | Voces de la Frontera Action, Inc. |
+| 2025REG | 12717 | Christine Neumann-Ortiz | Voces de la Frontera Action, Inc. |
+| 2027REG | 14045 | Kyle Koenen | Wisconsin Institute for Law & Liberty |
+| 2027REG | 14116 | Jack O'Meara | O'Meara Public Affairs L.L.C. |
+
+### Rows
+
+- One row per lobbyist x principal authorization per session: 22,117 rows, 47 columns
+  (`data/clean/wi_lobby_reg_2003-2027.csv`, UTF-8). The 2019 file's 30 columns come first, in order; new columns
+  follow: `session`, `session_years`, `year`, `principal_id`, `lobbyist_id`, `lobbyist_name`, `license_type`,
+  `exclusive`, `reauthorized_date`, `reinstated_date`, `lobbyist_fax`, `principal_registration_date`,
+  `principal_cessation_date`, `principal_contact`, `principal_contact_title`, `na_flag`, `dupe_flag`.
+- Values as published, in the site's case. Dates are ISO. `legislative_session` is "YYYY REGULAR SESSION".
+- Lobbyist name, employer (`organization`), address, phone, email and license dates from the lobbyist's page; first
+  and last name split from the session's lobbyist list.
+- Principal address, phone, email, contact and dates from the session's Principals export, by principal ID. 586
+  authorizations name a principal that is not in the session's export; they keep the name on the lobbyist page and
+  have no principal address.
+- `year` and `authorized_year`: year of the authorized date. 33 authorizations have no authorized date on the site;
+  they are kept with the session's first year and `na_flag` TRUE.
+- 184 lobbyists list no principals and have no rows.
+- Addresses normalized with campfin; cities swapped for the ZIP code's city where an abbreviation or one letter off.
+- Compared with the 2019 file (6,754 rows, 2013-2019): 6,640 of its rows match on session, principal, lobbyist last
+  name and authorized date. The site shows principals' current names, so principals renamed since 2019 do not match;
+  nor do the authorizations of the lobbyists whose pages the site does not serve.
+
+| Session | Rows | Lobbyists | Principals |
+|---|---|---|---|
+| 2003REG | 1,692 | 819 | 714 |
+| 2005REG | 1,798 | 815 | 761 |
+| 2007REG | 1,810 | 840 | 785 |
+| 2009REG | 1,751 | 809 | 784 |
+| 2011REG | 1,746 | 789 | 764 |
+| 2013REG | 1,603 | 676 | 743 |
+| 2015REG | 1,785 | 684 | 790 |
+| 2017REG | 1,740 | 646 | 793 |
+| 2019REG | 1,786 | 690 | 806 |
+| 2021REG | 1,910 | 723 | 842 |
+| 2023REG | 2,097 | 743 | 896 |
+| 2025REG | 2,365 | 786 | 981 |
+| 2027REG | 34 | 29 | 28 |

@@ -682,3 +682,31 @@ write_csv(
   na = ""
 )
 ```
+
+## Update: December 2026
+
+Code: `state/pa/lobby/reg/code/pa_lobby_reg.R` (log `pa_lobby_reg.log`), in place of the code above. Output
+`pa_lobby_reg_2007-2026.csv`, 45,967 rows: the 60 columns of the 2023 file, then `pri_start_year`, `dupe_flag` and
+`na_flag`.
+
+- **Download:** on 2026-12-03, through a browser, Quick Search > Registration Period > "Export All" for each period
+  from 2007-2008 to 2025-2026. Each export covers one period; the default period, 2027-2028, is empty.
+- **What a period's export holds:**
+  - A registration appears in one period's export only: the period in which it ended, or 2025-2026 if it is active.
+  - It lists the registration's whole affiliation history, each affiliation with its start and end dates.
+  - So the open period is large (27,652 lobbyist rows) and the others small. The 2023 download's open period
+    (2023-2024) held 21,835 rows; the closed periods match the 2023 file within a few rows.
+  - The ten exports are stacked, and only Lobbyist registrants are kept (45,967 rows, 5,007 lobbyists).
+  - Of the 2023 file's 35,104 lobbyist-affiliation pairs, 149 are no longer in the source; 8,705 are new.
+- **Reading:**
+  - The files are UTF-8 except for 77 lines with bytes from an old DOS code page: 0xA4 (ñ), 0xA3 (ú) and 0xFF
+    (a non-breaking space, written as a space). These are repaired where they are not valid UTF-8.
+  - One address, `"1776 "I" Street, NW"`, is exported with unescaped quotes; its inner quotes are doubled.
+  - Other unescaped quotes (nicknames) are read by `fread`. A few names keep a stray quote mark as published.
+- **Columns:** named as in 2023. The affirmation columns, `IsRepresentThirdParty`, `Acronym`, `BusinessType`,
+  `BusinessDescription` and `CalendarYear` are dropped.
+- **Year:** `pri_start_year` is the year of the affiliation's start date (`AffiliatedStartDate`).
+  - 5,156 rows start in 2007, when the system began. The others start between 1970 and 2026.
+  - 525 rows have no start date.
+  - `sub_year`, the year the registration was first submitted (the 2023 file's year), is kept.
+- **Flags:** `na_flag` marks the 581 rows with no affiliation or no start date; `dupe_flag` marks 2 rows.

@@ -1010,3 +1010,59 @@ write_lines(
   path = here("state","ga", "lobby", "ga_contribs_dict.md"),
 )
 ```
+
+
+## Update: December 2026
+
+The data was rebuilt for 2001-2026 as one file, `data/clean/ga_lobby_reg_2001-2026.csv` (277,329 rows, 42
+columns, UTF-8), by `code/ga_lobby_reg.R` (log `code/ga_lobby_reg.log`). Georgia's lobbyist records are now in three
+systems at the Georgia Government Transparency and Campaign Finance Commission: the legacy site
+(media.ethics.ga.gov) through 2023, EFile (recordsearch.ethics.ga.gov) for 2024-2025 and PeachFile
+(peachfile.ethics.ga.gov) from 2026.
+
+### Sources
+
+| Years | Source | Rows |
+|---|---|---:|
+| 2001-2003 | rows of the 2023 build (`ga_lobby_reg_clean_2001_2003.csv`) | 8,244 |
+| 2006-2021 | rows of the 2023 build (`ga_lobby_reg_clean_2006_2022.csv`) | 233,001 |
+| 2022-2023 | legacy rosters, downloaded Dec. 4, 2026 | 21,418 |
+| 2024-2025 | EFile lobbyist list and each lobbyist's client list, Dec. 9, 2026 | 9,114 |
+| 2026 | PeachFile lobbyist index export, Dec. 4, 2026 | 5,552 |
+
+- The legacy site now offers rosters for 2018-2023 only, so earlier years come from the 2023 build. Its 2022 rows
+  (10,614) are replaced by the 2022 roster downloaded again (11,350). 2004 and 2005 rosters are empty.
+- 2022-2023: the lobbyist roster (one row per lobbyist, association and lobbying level) with the group roster's
+  address joined as `grp_*` by association, filer ID, registration date and year, as in the 2023 build (21,405 of
+  21,418 rows matched).
+- 2024-2025: EFile's "Download Lobbyist Index" export failed (HTTP 406, then 404), so the lobbyist list and each
+  lobbyist registration's client list were read from the public API behind the site's pages (2,529 requests, 1.5
+  seconds apart). Each client list's count matches the site's client count for that lobbyist. One row per
+  lobbyist, client and year; `lobbying_level` is the lobbyist's lobbying types (EFile does not give them per
+  client). The client's address comes from EFile's client export, matched by client name and year where the name
+  is unique in that year (8,362 of 9,114). `business_interest` is the client's business; `lobbyist_registered` is
+  the lobbyist's registration date.
+- 2026: the PeachFile lobbyist index (lobbyist and the client "on behalf of" whom they lobby, registration and
+  termination dates, the $10,000 payment flag as `payment_exceeds`). It has no lobbyist state and no client
+  address.
+- Filer IDs are as published: legacy IDs ("L2005....") through 2023, EFile and PeachFile filing entity IDs (numbers)
+  after.
+
+### Wrangle
+
+- Normalized columns (`*_clean`) were recomputed for every row with `campfin`. The 2023 build's `phone_clean` held
+  the text "phone_norm"; it now holds the normalized phone. `state_clean` and `grp_state_clean` are new: the
+  published state, or the state of the ZIP code where none is published.
+- `source` names each row's source. `dupe_flag` marks 939 rows identical in every published field; `na_flag` marks
+  2 rows with no lobbyist name or association.
+
+| year | rows | associations | lobbyist IDs |
+|---:|---:|---:|---:|
+| 2022 | 11,350 | 2,557 | 1,143 |
+| 2023 | 10,068 | 2,307 | 1,195 |
+| 2024 | 4,388 | 1,693 | 1,196 |
+| 2025 | 4,726 | 1,824 | 1,248 |
+| 2026 | 5,552 | 2,024 | 1,123 |
+
+Legacy rosters have a row for each lobbying level (state, local, vendor ...), so they have more rows per lobbyist
+and client than EFile and PeachFile.
