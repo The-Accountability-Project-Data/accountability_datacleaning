@@ -147,3 +147,39 @@ Fill rates: document number and dates 81.7% (payroll lines have none); `senator_
 A new report appears twice a year. Make its directory, run the commands above, and compare its row in
 `compare_reports.csv` with its neighbors (a jump in unparsed lines or differing groups means the format changed).
 Then rebuild `all_years` and the per-report files.
+
+## Update: December 2026
+
+The 31st report, S. Doc. 119-8 (April 1 through Sept. 30, 2026), was added as
+`senate-disbursements_2026_119-sdoc8.csv`. The 30 earlier files are unchanged.
+
+### Source
+
+[`GPO-CDOC-119sdoc8.pdf`](https://www.govinfo.gov/content/pkg/GPO-CDOC-119sdoc8/pdf/GPO-CDOC-119sdoc8.pdf) from
+GovInfo, downloaded Dec. 11, 2026: 3,022 pages, itemized pages 19 through 3,015. Pages
+1,514 through 1,531 (the summary of transactions by appropriation, printed mid-volume), 2,376 (blank but for its page
+number) and 3,010 (empty) have no itemized header and were skipped. The PDF is produced by Acrobat, not typeset by
+GPO; its text layout reads like S. Doc. 119-6's.
+
+### Reading
+
+One layout is new: a long payroll name printed around its row, with "LAST, FIRST" alone on the line above, the title
+and amount on the row with no name, and the rest of the name alone on the line below (pages 2,035, 2,254, 2,263 and
+2,383). `code/read_pages.py` reads it as one payroll row. The other 30 reports were not reparsed with this version.
+
+| | 2015 logic (`--baseline`) | current |
+|---|---:|---:|
+| rows | 56,584 | 56,943 |
+| unparsed lines | 2,013 | 32 |
+| subtotal groups matching | 579 | 779 (+28 subset) |
+| groups differing, unparsed lines in them | 254 | 0 |
+| groups differing, no unparsed lines | 16 | 8 |
+
+Left as printed: wrapped vendor names at the top of a page (pages 370, 372, 391 and 2,456), wrapped payroll titles
+(pages 947, 2,756 and 2,908), and 8 subtotal groups that differ with every line parsed.
+
+### Result
+
+`senate-disbursements_2026_119-sdoc8.csv`: 56,943 rows, the same 17 columns, UTF-8. `year`: 2024 (68 rows), 2025
+(502) and 2026 (56,373). With it, 31 files, 1,531,353 rows; the 30 earlier files' rows and years are
+identical to October's. Logs: `stats/read_pages_119_sdoc8_2026-12.log`, `stats/build_tap_files_2026-12.log`.

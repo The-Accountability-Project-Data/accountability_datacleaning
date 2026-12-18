@@ -33,6 +33,8 @@ Improved mode only (--baseline turns these off):
     are skipped, as are GPO print marks at the left margin ("25-107", "05/05/2017", "JA"), also in the office text
   * a page whose header sits low but has no office text above it continues the previous page's office (2020+ pages
     put the column header at the margin, below a stray line, and 2015 took the header itself for the office)
+  * a payroll name that wraps around its row (119_sdoc8, 2026): "LAST, FIRST" alone on the line above, the title and
+    amount on the row with no name, the rest of the name alone on the line below, is one 'three data line'
 """
 import argparse
 import csv
@@ -72,6 +74,9 @@ split_dates_re = re.compile(r"(\s*[\w\d]+\s+\d\d\/\d\d\/\d\d\d\d\s+.*?\s+\d\d\/\
 split_tail_re = re.compile(r"\s+(\d\d\/\d\d\/\d\d\d\d)(?:\s+" + AMT + r")?\s*\Z")
 
 # payroll line whose title wrapped onto the lines above/below: just "LAST, FIRST M." and the amount (improved mode)
+# payroll name printed around its row (119_sdoc8): "OLATUNDE, SHEKINAH RUTH" alone above the title-and-amount line
+name_only_re = re.compile(r"\s+[A-Z][A-Z'\-\. ]+,\s*[A-Z][A-Z'\-\. ]*\s*\Z")
+name_rest_re = re.compile(r"\s+[A-Z][A-Z'\-\. ]*\s*\Z")
 name_amount_re = re.compile(r"\s+([A-Z][A-Z'\-\. ]+,\s*[A-Z][\w'\-\. ]*?)\s{10,}" + AMT + r"\s*\Z")
 
 SUBTOTALS_2015 = [r"TRAVEL\s+AND\s+TRANSPORTATION\s+OF\s+PERSONS", r"INTERDEPARTMENTAL\s+TRANSPORTATION",
@@ -155,6 +160,7 @@ def process_data_lines(page_num, data_lines, is_subtotal, baseline, carry):
     # line. In baseline mode they're recorded in one_part_continuation_register and processed after the page.
     one_part_continuation_register = []
     pending_text, title_row = [], None
+    name_wrap = None   # (row, name column): a payroll row whose name may continue on the next line (improved mode)
     if baseline:
         carry = {"last_idx": None, "chain": []}
     elif carry["chain"]:
@@ -226,6 +232,11 @@ def process_data_lines(page_num, data_lines, is_subtotal, baseline, carry):
             continue
         if page_number_re.match(data_line):
             continue
+        nw, name_wrap = name_wrap, None
+        if nw and name_rest_re.match(data_line) and abs((len(data_line) - len(data_line.lstrip())) - nw[1]) <= 3:
+            # the rest of a payroll name printed around its row (improved mode)
+            nw[0][5] = nw[0][5] + " " + data_line.strip()
+            continue
         if is_subtotal(data_line) and not (not baseline and carry["chain"] and not subtotal_amount_re.match(data_line)):
             # improved: a subtotal label with no amount while an entry is open is the entry's description continuing
             # ("STAFF TRANSPORTATION" / "INTERDEPARTMENTAL TRANSPORTATION"), not a subtotal
@@ -293,6 +304,19 @@ def process_data_lines(page_num, data_lines, is_subtotal, baseline, carry):
                 continue   # 2015: a non-continuation line after a five-data line was dropped without being recorded
             stripped = data_line.strip()
             lead = len(data_line) - len(data_line.lstrip())
+            wrapped = None if baseline else continuation_with_amount_re.match(data_line)
+            if (wrapped and not carry["chain"] and pending_text and name_only_re.match(pending_text[-1])
+                    and lead > len(pending_text[-1]) - len(pending_text[-1].lstrip()) + 10):
+                # payroll name printed around its row (119_sdoc8): first part alone above, title and amount here, the
+                # rest of the name (if any) alone below
+                name_line = pending_text.pop()
+                flush_text()
+                row = ['three data line', False, page_num, '', '', name_line.strip(), '', '', wrapped.group(1).strip(),
+                       wrapped.group(2)]
+                return_data.append(row)
+                carry["last_idx"], carry["chain"], title_row = None, [], None
+                name_wrap = (row, len(name_line) - len(name_line.lstrip()))
+                continue
             if (not baseline and carry["chain"] and carry.get("payee_idx") is not None
                     and abs(lead - carry["payee_idx"]) <= 3 and lead < carry["last_idx"] - 10
                     and not continuation_with_amount_re.match(data_line) and not re.search(r"\d\d/\d\d/\d\d\d\d", data_line)

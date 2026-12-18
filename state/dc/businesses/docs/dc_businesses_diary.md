@@ -491,3 +491,62 @@ aws_head <- head_object(aws_key, "publicaccountability")
 (aws_size <- as_fs_bytes(attr(aws_head, "content-length")))
 unname(aws_size == clean_size)
 ```
+
+## Update: December 2026
+
+The file was rebuilt from the current Certificate of Occupancy layer: certificates issued from Feb. 9, 2001, through
+Nov. 17, 2026, in `dc_businesses_2001-2026.csv`, replacing `dc_business_clean.csv` (May 2023, 66,301 rows).
+
+### Source
+
+The [Certificate of Occupancy](https://opendata.dc.gov/datasets/DCGIS::certificate-of-occupancy) layer on Open Data
+DC, published by DC GIS (layer 46 of `Business_Licensing_and_Grants_WebMercator`). The layer's full CSV download
+(`Certificate_of_Occupancy.csv`, 39,628,574 bytes, export dated Nov. 18, 2026) was downloaded on Dec. 12, 2026, in
+one request.
+
+### Reading
+
+The file is UTF-8 with a byte-order mark: 82,691 rows and 35 columns, with no parse problems and no line breaks
+inside fields. Every column was read as text, and values are as published. `issue_date` keeps its
+`2008/10/24 00:00:00+00` form. The layer has 10 columns that the 2023 file did not: `zone`, `ssl`,
+`approved_zoning_general_use`, `occupied_sq_footage`, `approved_cofo`, `occpnt_tot_num_of_dwell_units`,
+`total_fee`, `permitnumbers`, `conditional_restriction` and `approved_build_code_use_other`. The Web Mercator `X`
+and `Y` columns were dropped; `x_coordinate`, `y_coordinate`, `latitude` and `longitude` are kept.
+
+### Rows
+
+One row per certificate of occupancy: the premises, the person or business granted the certificate, and the
+property owner. All 82,691 rows are kept. There are 75,082 distinct permit numbers; a permit can have more than
+one certificate. Every permit number in the 2023 file is in this
+one.
+
+| year | certificates |
+|---|---:|
+| 2001 | 1,981 |
+| 2002-2009 | 24,799 |
+| 2010-2019 | 30,486 |
+| 2020-2022 | 7,705 |
+| 2023 | 3,056 |
+| 2024 | 5,038 |
+| 2025 | 5,504 |
+| 2026 (through Nov. 17) | 4,122 |
+
+### Cleaning
+
+- `na_flag`: `issue_date`, `property_owner` or `address` missing; 1,035 rows, all with no property owner.
+- `dupe_flag`: every copy of a row identical in all columns but `objectid`; none.
+- `issue_year`: the year of `issue_date`.
+- `address_sep`: `address` without a trailing ZIP and a trailing ", WASHINGTON, DC" (or ", WASH, DC", ", DC");
+  `city_sep` is "WASHINGTON" and `state_sep` "DC"; `zip_norm` is the first five digits of a ZIP at the end of
+  `address` (70,843 rows).
+- `owner_street`, `owner_city`, `owner_state`, `owner_zip`: `owner_address` split as "street, city, ST ZIP". The
+  street is everything before the city, as published; a bare "ST ZIP" gives only the state and ZIP. The state must
+  be a USPS abbreviation. Of 78,344 rows with an owner address, 57,272 split into street and city, 20,333 give only
+  a state, and 739 are left blank.
+- `granted_to_clean`: `permission_granted_to` with each ";" between names written as " ; " (17,234 rows).
+
+### Result
+
+`dc_businesses_2001-2026.csv`: 82,691 rows, 45 columns (the 2023 file's 29 in the same order, then the 10 new
+columns, then `dupe_flag`, the four owner address columns and `granted_to_clean`), UTF-8.
+Code: [`code/dc_businesses.R`](../code/dc_businesses.R).
